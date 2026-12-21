@@ -18,14 +18,31 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # First, before anything is installed. A schedule nobody has configured is
+      # a skip with a reason, not a failure every Monday.
+      - name: Is there a provider key?
+        id: key
+        env:
+          KEY: ${{ secrets.OPENWIKI_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipped: secrets.OPENWIKI_API_KEY is not set, so the wiki was not refreshed."
+          fi
       - uses: actions/checkout@v4
+        if: steps.key.outputs.ready == 'true'
       - uses: actions/setup-node@v4
+        if: steps.key.outputs.ready == 'true'
         with: { node-version: 22, cache: npm }
       # Installed GLOBALLY, never from this repo's node_modules: openwiki's
       # terminal UI (ink) breaks against our React 19 when hoisted together
       # (hit locally; the isolation is the fix, not a workaround).
       - run: npm install -g openwiki
+        if: steps.key.outputs.ready == 'true'
       - name: Update wiki
+        if: steps.key.outputs.ready == 'true'
         env:
           OPENWIKI_PROVIDER: ${{ vars.OPENWIKI_PROVIDER }}
           OPENWIKI_MODEL_ID: ${{ vars.OPENWIKI_MODEL_ID }}
@@ -35,6 +52,7 @@ jobs:
           OPENWIKI_TELEMETRY_DISABLED: "1"
         run: openwiki code --update --print
       - name: Open PR when the wiki changed
+        if: steps.key.outputs.ready == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: openwiki/update

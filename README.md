@@ -63,10 +63,8 @@ not on your `PATH`: run `uv tool update-shell` and open a new terminal.
 404, the package came from TestPyPI, and the line above carried three flags
 that were the cost of that detour. It is published now, so they are gone.
 
-**Nothing to pin, either.** `0.3.0` is the first final release this project
-has cut, so an unpinned install resolves it — pip and `uv` only exclude
-pre-releases from an unpinned requirement, and there is no longer one to
-exclude. Name a version only if you want an older one held in place.
+**Nothing to pin, either.** An unpinned install resolves the newest final
+release — pip and `uv` only exclude pre-releases. Name a version only if you want an older one held in place.
 [Releasing](docs/releasing.md) says how a version gets here, and carries the
 TestPyPI rehearsal form for maintainers.
 

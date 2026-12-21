@@ -1,5 +1,106 @@
 # Changelog
 
+## 0.5.0 — unreleased
+### Breaking changes and behaviour changes
+No Python name, CLI flag, HTTP route or `workflow.json` field was removed.
+These are the changes that can make an existing project behave differently.
+
+- **A model refusal now fails a deep-agent step.** When the model declines, the
+  Deep Agents harness raises `ModelRefusalError`. The step is retried like any
+  other error, so it costs three model calls, and then it fails.
+  `workflow.ask()` raises `RunProducedNothing` with the refusal in its message.
+  Before, the run finished with *"The workflow finished without producing an
+  answer."* and a warning. If you read that sentence to detect a refusal in a
+  deep agent, catch the exception or read `.failures`. Steps in the ordinary
+  agent tier behave as before.
+- **A deep agent reads 1000 lines of a file at a time.** It was 100. The agent
+  needs fewer calls for a long file, and one call can put ten times more text in
+  the prompt. An agent that asks for a `limit` still gets that limit.
+- **The two extras have new minimum versions.** `[deep]` needs `wcmatch>=11.2`
+  and `[bastion]` needs `filelock>=4.3.0`. An environment that pins an older one
+  will not resolve.
+- **`/openapi.json` reports the package version.** `info.version` was always
+  `0.1.0`. A client generator that reads it sees the real number, and it changes
+  with every release.
+
+Two more come from newer LangChain packages, not from this one. A fresh install
+or an upgrade of those packages brings them in.
+
+- **`gpt-5` with a reasoning effort now warns, and the effort is not sent.**
+  From `langchain-openai` 1.8.11 the package no longer lists effort levels for
+  `gpt-5` and `gpt-5-mini`, so we read them as models that do not take the
+  setting. The run continues at the model's own default. `gpt-5.1` and later are
+  not affected. To keep an effort, choose one of those.
+- **`PIIMiddleware(apply_to_output=True)` stops token streaming.** From
+  `langchain` 1.7 the reply is held, redacted and sent as one message. Before,
+  the raw text was streamed and only the stored copy was redacted. This matters
+  only if a package adds that middleware itself, in `middlewares/`. The
+  Guardrail node does not use it.
+
+### Security
+- **`[deep]` now requires `wcmatch>=11.2`.** In older versions a crafted file
+  name can make a pattern with several `*` take very long to match
+  (GHSA-53pm-wgxf-c6qf), and a deep agent's `glob` tool can reach that code.
+  `pip install -U` would have left an affected copy in place.
+- **`[bastion]` now requires `filelock>=4.3.0`**, for the same reason. The
+  release locked in 0.4.1, 4.2.11, has 30 published advisories; 4.3.0 has none.
+- **The lockfiles move every flagged package to a fixed release**, among them
+  `filelock` 4.7.0, `wcmatch` 13.0, `dompurify` 3.5.2 (it ships in the editor),
+  `minimatch` 11.0.21 and `cross-spawn` 7.1.2.
+
+### Changed
+- **`[deep]` accepts `deepagents` 0.7.5 to 0.7.54.** 0.4.1 stopped at 0.7.13.
+  Every release in the range passes the tests that pin the harness. The skill
+  instructions a deep agent receives are the newer library's wording. Their
+  place in the prompt has not changed.
+- **API responses from `openstategraph serve` no longer wait on the network
+  stack.** Each response's body waited for the client to acknowledge its
+  headers. On Linux that added about 40 ms to every one: opening a workflow
+  (`GET /api/workflows/{slug}`) went from 43.3 ms to 2.7 ms. The change
+  has no effect on macOS.
+- **The editor's files are sent compressed** to a browser that accepts gzip.
+  The first load is 448 kB instead of 1.52 MB: 373 ms instead of 875 ms on a
+  20 Mbit/s link, both changes together. On the same machine compressing costs
+  about 27 ms, once per release, because the browser keeps the files. Only
+  `/assets/` is compressed. API responses and event streams are not.
+- **`validate`'s rules for a composing agent are correct again.** The MCP
+  `get_node_vocabulary` payload said that an undeclared `data` key is not
+  refused, and showed document version 2. The key is refused, and the current
+  version is 3. Version 2 documents still load.
+
+### Fixed
+- **A deep agent's file reads are reported again on new `deepagents` releases.**
+  From 0.7.14 `read_file` answers in a new shape, and the *"Read 3 lines."* line
+  in a run's progress was dropped without a word. Both shapes are read now.
+
+### Documentation
+- **Every user page was checked against the code.** The larger corrections:
+  `docs/api.md` (which steps send `token` frames, the fields a workflow response
+  carries, the frame examples), `docs/mcp.md` (evidence a finished card needs,
+  what `session_id` does), `docs/the-patrol-board.md` (four findings, three ways
+  to start a patrol), `docs/export-and-portability.md` (18 MCP tools),
+  `docs/wiring-it-in.md` (the request field is `thread_id`) and the bundled
+  skill's `shapes.md`.
+- **`docs/openstategraph-in-a-langgraph-codebase.md` says where to report a
+  defect.** It said there was no public channel. The repository is public.
+- **`docs/releasing.md` says what the release train does today.** Merging the
+  release pull request publishes to PyPI, because the `pypi` environment has no
+  required reviewer. Several pages said that a person approves it.
+- **The internal wiki (`openwiki/`) covers `openstategraph report`,
+  `editor_only`, the board and the MCP door**, and its middleware order, skill
+  loading, document version and concierge routes match the code.
+
+### For maintainers
+- **The Release PR job prepares a complete release.**
+  `prepare_release.py --artifacts` rebuilds the editor and the wheel, writes the
+  measured size to every page that quotes it, and regenerates
+  `docs/openapi.json`. When GitHub does not let Actions open the pull request,
+  the job succeeds and leaves a link that opens it.
+- **The weekly wiki job skips when its key is not set.** It failed every Monday.
+- **CI runs the backend tests on four workers.** `pytest-xdist` is in
+  `backend[dev]`. The suite went from 369 s to 122 s on four cores. A plain
+  `pytest` still runs one test at a time.
+
 ## 0.4.1 — 2026-11-17
 ### Security
 - **The wheel now requires patched LangGraph releases.** The floors are

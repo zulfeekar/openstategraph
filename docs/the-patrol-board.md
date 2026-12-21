@@ -22,17 +22,19 @@ against its own runs. It calls no model and asks no question — it reads what
 `run_findings` noticed while your workflows ran, decides what each finding is
 worth, and files a card for anything not already on the board.
 
-Three findings exist today, and they are the whole of what a card can be about:
+Four findings exist today, and they are the whole of what a patrol can file a
+card about:
 
 | Finding | What was seen |
 | --- | --- |
 | `REDUNDANT_TOOL_CALL` | one tool, several calls, the same answer every time |
 | `UNSTABLE_TOOL_RESULT` | one tool, several calls, different answers |
 | `NODE_FAILURE` | a node that failed after its retries were spent |
+| `EVERY_TOOL_CALL_FAILED` | every call the run made was refused, the same way — §7a |
 
 A patrol is **idempotent by design**: a card is identified by
-`project_id + thread_id`, so a second pass over the same evidence files
-nothing new, and a card whose stage has already left `unattended` is never
+`project_id + thread_id` (or by the refusal, §7a), so a second pass over the
+same evidence files nothing new, and a card whose stage has already left `unattended` is never
 touched again even if the finding reappears. The patrol files new work; it
 never re-litigates work somebody claimed.
 
@@ -49,15 +51,15 @@ copied instruction carries it, and every door takes it — `openstategraph run`
 as a session flag, `run_workflow` as `session_id`. An unmarked run is
 ordinary traffic and is still read (`kanban-patrol/08`).
 
-### Four ways to start one
+### Three ways to start one
 
 - **The board's own button.** An empty board says `No patrol has run yet` and
   carries `Run patrol`, because a blank screen that means *nothing has looked*
   and a blank screen that means *everything is clean* are two different facts
   and one appearance.
-- **The command line.** `openstategraph patrol run`.
-- **MCP**, for a model composing against this project.
-- **The bundled skill file.** `openstategraph .` installs
+- **The command line.** `openstategraph patrol run`. There is no MCP tool that
+  starts a patrol.
+- **The bundled skill file.** `openstategraph init` installs
   `.claude/skills/kanban-patrol/SKILL.md` (and the same file under
   `.agents/skills/`) into your project, so a coding agent that scans either
   directory can run the loop itself through whichever door it has.

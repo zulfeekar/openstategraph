@@ -572,7 +572,8 @@ Change them in the package and every mount of it changes.
 
 ### A router that opens more than one desk, and what the record says about it
 
-A router's **Match** field has a *Run every match* setting. Turn it on and the
+A router's **When several branches match** field has a *Run every match, in
+parallel* setting. Turn it on and the
 question can belong to several branches at once: every matching desk runs, in
 parallel, in the same step.
 
@@ -658,7 +659,7 @@ mount has always done:
   working scratch — the answer it gave, its revision budget — is reset at the
   start of every turn, exactly as it is for a saved thread of a workflow run on
   its own.
-- **Nothing, and it keeps no place of its own.** No record is kept at all. An
+- **Nothing at all.** No record is kept at all. An
   approval step inside such a child *does* still stop the run and can still be
   answered — the pause travels up and the workflow you actually ran holds the
   place — but because the child kept nothing, answering it re-runs the mounted

@@ -34,8 +34,8 @@
       for (const frame of frames) {
         const name = frame.match(/^event: (.*)$/m)?.[1];
         const data = JSON.parse(frame.match(/^data: (.*)$/m)?.[1] ?? "{}");
-        // Every text-producing node emits tokens — the input node echoes your
-        // question, the output node re-renders the answer. Key on data.node.
+        // Models and tools emit tokens, not only the node that replies. Key on
+        // data.node. The settled answer is on the terminal frame.
         if (name === "token") out.textContent += data.content;
         // Every terminal frame names its thread. Remember it, or the next ask
         // opens a fresh conversation and every follow-up loses its antecedent.

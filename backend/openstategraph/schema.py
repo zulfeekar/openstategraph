@@ -65,7 +65,7 @@ This is the part that keeps the number from becoming folklore again.
   the semantics of an edge.
 - **Do not bump:** adding an optional field with a safe default; adding a new
   node type; adding a port to a new node type; anything additive that an older
-  build ignores harmlessly. Additive-only is precisely why we are still on 2.
+  build ignores harmlessly.
 
 Every bump ships its `MIGRATIONS[n]` function **in the same commit**, plus a
 fixture document at version *n* that the suite loads and compiles. A migration

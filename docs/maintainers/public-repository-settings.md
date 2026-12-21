@@ -82,16 +82,15 @@ failing run.**
 
 - **Off** is the posture the rest of this page assumes, and it is what an
   Actions-hardening checklist asks for.
-- **On** is what `release-pr.yml` and `openwiki-update.yml` need to do the one
-  thing each exists to do. Both have failed on exactly this, with GitHub's own
-  message *"GitHub Actions is not permitted to create or approve pull
-  requests"*, and a workflow cannot grant itself past it: `release-pr.yml`
-  already declares `pull-requests: write`. The account is in
-  [Releasing ▸ *The first half of the train is broken*](../releasing.md).
+- **On** is what `release-pr.yml` and `openwiki-update.yml` need to open a pull
+  request themselves. Without it GitHub answers *"GitHub Actions is not
+  permitted to create or approve pull requests"*, and a workflow cannot grant
+  itself past it: `release-pr.yml` already declares `pull-requests: write`.
 
-There is no third value. Either the box is ticked and two workflows work, or it
-is not and preparing a release is the by-hand path `docs/releasing.md`
-describes — which is how `0.3.0rc1` was actually prepared.
+With the box off, *Release PR* still succeeds. It pushes the finished branch and
+puts a link in the job summary, and a maintainer opens the pull request with one
+click ([Releasing ▸ *When Actions may not open the pull request*](../releasing.md)).
+`openwiki-update.yml` has no such fallback.
 
 ## 4. Fork pull requests get no secrets
 
@@ -151,9 +150,7 @@ gh repo view --json owner --jq .owner.login
 Settings ▸ Secrets and variables ▸ Actions. **This table is a census, not a
 wish list** — a test asserts it names exactly the `secrets.*` and `vars.*`
 references that exist in `.github/workflows/`, in both directions, so a
-workflow cannot start needing a secret nobody was told to set. That is the
-`openwiki-update.yml` failure this repository has been running on a schedule
-and losing every time.
+workflow cannot start needing a secret nobody was told to set.
 
 **Names only. No value of any kind belongs on this page, or in any file in
 `docs/`.**
@@ -162,10 +159,10 @@ and losing every time.
 
 | Secret | Read by | Breaks if unset |
 | --- | --- | --- |
-| `OPENWIKI_API_KEY` | `openwiki-update.yml` | the scheduled wiki refresh fires and fails, every time, in about 40 seconds. It is the standing example |
-| `TEST_PYPI_API_TOKEN` | `release.yml` ▸ `testpypi` | the rehearsal cannot upload, so the human gate is never reached |
-| `PYPI_API_TOKEN` | `release.yml` ▸ `pypi` | the publish step fails after the human has already approved it |
-| `OPENSTATEGRAPH_KANBAN_URL` | `issues-to-board.yml`, `library-drift.yml` | every issue a user files stays on GitHub only. The run fails naming this variable rather than dying obscurely, but nothing is copied to the board and no closed issue is told what shipped. It is the team board's Postgres URL — **not** `OPENSTATEGRAPH_POSTGRES_URL`, which is the checkpointer's. `library-drift.yml` reads the same secret and **refuses in its first step** when it is absent, before installing anything: a daily patrol that cannot file what it finds is the `openwiki-update.yml` failure mode, a scheduled job that looks like it passes |
+| `OPENWIKI_API_KEY` | `openwiki-update.yml` | the scheduled wiki refresh skips every step and leaves a notice naming this secret, so `openwiki/` is refreshed by hand |
+| `TEST_PYPI_API_TOKEN` | `release.yml` ▸ `testpypi` | the rehearsal cannot upload, so nothing reaches PyPI |
+| `PYPI_API_TOKEN` | `release.yml` ▸ `pypi` | the publish step fails after the rehearsal has passed |
+| `OPENSTATEGRAPH_KANBAN_URL` | `issues-to-board.yml`, `library-drift.yml` | every issue a user files stays on GitHub only. The run fails naming this variable rather than dying obscurely, but nothing is copied to the board and no closed issue is told what shipped. It is the team board's Postgres URL — **not** `OPENSTATEGRAPH_POSTGRES_URL`, which is the checkpointer's. `library-drift.yml` reads the same secret and **refuses in its first step** when it is absent, before installing anything |
 | `GITHUB_TOKEN` | `triage.yml`, `issues-to-board.yml` | nothing — **you do not set this one.** GitHub provides it per run; it is listed because it appears in a workflow and the census is derived, and because it is the one secret a fork's pull request *does* receive |
 
 | Variable | Read by | Breaks if unset |
@@ -181,12 +178,14 @@ soon as a project exists to scope it to, is in
 
 ## 7. Environments
 
-Settings ▸ Environments. One environment, `pypi`, with **required reviewers** —
+Settings ▸ Environments. One environment matters here, `pypi`. It exists and has
+**no protection rule** (checked 2026-12-21). It should have **required
+reviewers** —
 *"Only one of the required reviewers needs to approve the job for it to
 proceed"*
 ([Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)).
-Without it the environment is a label and `release.yml`'s publish job waits for
-nobody. Deployment branches: `main` only. The full description to paste in is
+Until it does, the environment is a label and `release.yml`'s publish job waits
+for nobody: merging the release pull request publishes to PyPI. Deployment branches: `main` only. The full description to paste in is
 in [Releasing ▸ *The `pypi` environment*](../releasing.md).
 
 ## 8. Pages
@@ -194,14 +193,12 @@ in [Releasing ▸ *The `pypi` environment*](../releasing.md).
 | | |
 | --- | --- |
 | **Where** | Settings ▸ Pages ▸ *Build and deployment* ▸ **Source: GitHub Actions** |
-| **Breaks if not** | `pages.yml` fails at `actions/configure-pages` with `HttpError: Not Found` — which is what every run of it has done so far (`production-ready/28`) |
+| **Breaks if not** | `pages.yml` fails at `actions/configure-pages` with `HttpError: Not Found`. This is set, and the page has deployed since 2026-09-07 |
 | **Docs** | [Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) — *"Under 'Build and deployment', under 'Source', select **GitHub Actions**"* |
 
 `pages.yml` needs no secret: it declares `pages: write` and `id-token: write`
 in its own `permissions:` block and deploys through the `github-pages`
-environment. **This is one click and it is the whole fix** — every failed run
-of that workflow is this setting being unset, not a bug in it
-(stable-beta-public/34).
+environment.
 
 What the click publishes is already correct for a public repository: since
 stable-beta-public/34 every `github.com` link on `site/` is written by

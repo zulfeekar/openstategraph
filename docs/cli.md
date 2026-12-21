@@ -49,6 +49,9 @@ the directory you are standing in.
 | let my own LLM compose workflows | [`mcp`](#mcp) |
 | tell the maintainers this install refused something | [`report`](#report) |
 | hand the package to a different client | [`export plugin`](#export-plugin) |
+| hand this toolkit to an agent that installs plugins | [`export toolkit`](#export-toolkit) |
+| work a card on the patrol board | [`kanban`](#kanban) |
+| turn recorded findings into cards | [`patrol`](#patrol) |
 
 ## Making things
 
@@ -137,7 +140,7 @@ which machine is reading it.
 | --- | --- |
 | `--workflows-dir NAME` | name the packages folder something other than `workflows`, and record it in the config |
 | `--empty` | config and `.gitignore` only, no starter package |
-| `--force` | waive the *"directory is not empty"* refusal and **nothing else** — it still overwrites no file it did not write, and still refuses to share a workflows root that was already there |
+| `--force` | run again over a directory that already has an `openstategraph.yaml` — it adds what is missing, overwrites no file that is there, and still refuses to share a workflows root that was already there |
 | `--adopt` | take over a `workflows/` that already exists and is not ours, as this project's root |
 
 **A `workflows/` that is already there is reviewed, not assumed.** Without
@@ -149,7 +152,7 @@ about is the defect this refusal was written for, and a review answers it
 without making the wrong choice for you.
 
 `--adopt` is the second consent, and it is a different one from `--force`:
-`--force` says the *project directory* may have things in it, `--adopt` says
+`--force` says the *project directory* may be used again, `--adopt` says
 the *workflows root* is already full of packages and they are yours to read.
 It writes the config pointing at that root, prints the same review as a report
 of what the project now reads, and writes **no starter** into it — a starter is

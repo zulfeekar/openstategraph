@@ -106,8 +106,9 @@ tiers whose rules differ).
 - **Node types:** `route.grader` with its `revise` branch wired to the
   producing `agent.llm`'s `feedback` port. Two edges, and the loop exists.
 - `revise` **cannot fan out.** The compiled plan holds one branch target per
-  node, so fifteen drawn edges out of one grader compile to one — silently,
-  through a `VALID` verdict. One judge per producer, or one producer.
+  node, so fifteen drawn edges out of one grader would compile to one.
+  `openstategraph validate` refuses the document and names the port. One judge
+  per producer, or one producer.
 
 ## Supervisor fan-out + report
 
@@ -161,7 +162,9 @@ tiers whose rules differ).
   branch reaches an output directly.
 - **Node types:** `resolve.vocabulary` to name the axis, `route.check` naming
   the function that reads its verdict, and its `ask_back` branch wired
-  straight to an `output.formatted`. `route.classifier` still fits when the
+  straight to an `output.static` holding the question to ask. An
+  `output.formatted` there prints whatever the branch carried, usually the
+  user's own question. `route.classifier` still fits when the
   gap genuinely needs judgement to spot; a decidable one should not pay a
   model to be decided.
 
@@ -193,8 +196,9 @@ tiers whose rules differ).
 - **Costs:** an allowlist file the connector refuses to read outside, and a
   test asserting the pinned names are **equal** to the catalogue's — a refusal
   printing a shorter list must be red.
-- **Node types:** `tool.sql-query` or `tool.mssql-query`, bound onto every
-  agent that needs it. A tool binds *into* an agent rather than being a graph
+- **Node types:** `tool.mssql-query` or `tool.databricks-query`, bound onto
+  every agent that needs it. `tool.sql-query` reads every table in its SQLite
+  file and has no allowlist field. A tool binds *into* an agent rather than being a graph
   node, so `openstategraph graph` will not show it; `openstategraph validate`
   is the surface that does.
 

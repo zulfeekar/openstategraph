@@ -317,6 +317,7 @@ frame, and that object is where everything an editor may see now lives:
 | Field | What |
 | --- | --- |
 | `developer.warnings` | authoring diagnostics — unbound tool types, unresolved functions and subgraphs, mount overrides, capability-discovery failures |
+| `developer.capabilityGap` | on the stream only: what the run said it needed when nothing in the library provides it, as a string, else `null` |
 | `developer.suggestion` | the one capability-gap suggestion an agent may offer when it is blocked for want of a tool, as an object (`nodeType`, `attachTo`, `port`, `label`, `reason`) |
 | `developer.redactions` | what each Guardrail node removed, as `{node, entity, strategy, count}` — **counts and entity types, never values**, which is why it rides this channel rather than the answer |
 | `developer.statements` | **what the run actually executed** — one row per statement, as `{node, tool, statement, result, truncated}` |
@@ -496,8 +497,8 @@ vocabulary as a frame's `path` and as `?w=concierge/wf-music` in the editor's
 address bar. So two mounts of one package stay apart: `wf-music/agent-sql` and
 `wf-other/agent-sql` are different keys where the slug was the same.
 
-`nested` is always present, and empty for a run with no mounts, so a client can
-read it without a special case. The change is additive: a client that reads
+`nested` is always present, and both its maps are empty for a run with no
+mounts, so a client can read it without a special case. The change is additive: a client that reads
 only the flat pair sees exactly what it saw before, minus the collisions.
 
 `POST /api/runs` (the blocking call) is unaffected and has no `nested`. Its
@@ -667,16 +668,20 @@ slug the same index names — and there is nothing left to collide.
 terminal frames and on any backend that predates it; fall back to `activeNode`
 in that case. When both are non-empty, `activeNode` equals `path[0]`.
 
-#### Tokens come from every text-producing node
+#### Tokens come from every model and tool, not only from the reply
 
-`token` frames are not only the agent's. The input node echoes the question and
-the output node re-renders the final answer, each as its own `token` frame.
-Key on `data.node` if you want one node's stream.
+`token` frames are not only the final agent's. A router's branch name, a
+grader's verdict and a tool's result each arrive as `token` frames too. Key on
+`data.node` if you want one node's stream. Input and output nodes send none:
+they write the question and the settled answer to the conversation record, and
+that record is not streamed. Read them from their `update` frames, and the
+answer from `done`. A provider that does not stream sends no `token` frames for
+its reply either.
 
-**But on a customer run — the default — most of them arrive empty.** The
-audience boundary above applies frame by frame: a customer's token stream
-carries the reply and nothing that produced it, so the input node's echo of
-their own question, a tool payload, a branch name and a grader's verdict all
+**On a customer run — the default — the frames that are not the reply arrive
+empty.** The audience boundary above applies frame by frame: a customer's token
+stream carries the reply and nothing that produced it, so a tool payload, a
+branch name and a grader's verdict all
 come through with `content: ""` and `withheld: true` (and `tool` blanked). The
 frame is **emptied, not dropped**, deliberately — it is the only frame that
 arrives while a node is still working, so it is what keeps a live diagram
@@ -723,8 +728,8 @@ It is `null` on every other frame, so read it unconditionally — and read
 end-of-message signal on this stream. Note that the settling frame's `content`
 is usually empty: that is why usage never reached a client before, since a
 frame with no text used to be dropped. `usage` is developer material like a
-tool's name, so a customer run always reads `null`. Sum across frames for a
-run total; nothing publishes one.
+tool's name, so a customer run always reads `null`. Do not sum these for a run
+total: the terminal frame's own `usage` is that total, per model.
 
 #### `progress` — the frame a slow tool sends
 
@@ -931,7 +936,7 @@ did not mention it.
 opens this endpoint. It is unchanged and still correct — use it from a client
 that wants this subject and nothing else.
 
-One event name, `patrol.status`, with a `kind` inside it rather than five
+One event name, `patrol.status`, with a `kind` inside it rather than four
 event names — `started`, `progressed`, `finished`, `failed`. The frame
 carries `kind`, `task_id`, `title`, `filed`, `skipped`, `total_findings` and
 `reason`; `docs/openapi.json` publishes that list, derived from the
@@ -1007,7 +1012,9 @@ connection (`osg-agent-experience/71`) is what let the editor have this
 without a third socket. This endpoint is unchanged and is the right door for a
 client that wants one package and nothing else.
 
-No terminal frame, no replay, one worker — as on all five siblings.
+No terminal frame, no replay, one worker — as on the other live streams.
+Only `POST /api/runs/stream` and `POST /api/runs/resume` end with a terminal
+frame.
 
 ---
 
@@ -1030,6 +1037,7 @@ and the interrupt/resume round trip are real.
     "edge_count": 3,
     "findings": [],
     "published": true,
+    "digest": "800a17c6…",
     "hidden": false
   }
 ]
@@ -1067,6 +1075,7 @@ still there".
   "edge_count": 17,
   "findings": [],
   "published": true,
+  "digest": "d9f1bae0…",
   "hidden": true
 }
 ```
@@ -1103,7 +1112,8 @@ tracks an open document should do the same rather than scanning the listing.
       { "source": { "nodeId": "agent1", "portId": "result" }, "target": { "nodeId": "approve1", "portId": "candidate" } },
       { "source": { "nodeId": "approve1", "portId": "approved" }, "target": { "nodeId": "out1", "portId": "result" } }
     ]
-  }
+  },
+  "digest": "800a17c6…"
 }
 ```
 
@@ -1211,8 +1221,9 @@ key the document does not declare, a key it requires and you omitted, or a value
 of the wrong declared type is a **`422`** whose message names the key and the
 workflow. A document that declares nothing accepts nothing here.
 
-`session_id` is optional and names the **conversation's memory**, which is a
-different thing from `thread_id`. Note what is deliberately *not* on this
+`session_id` is optional and groups the threads of one **sitting**, which is a
+different thing from `thread_id`. It scopes listings only and never keys a
+memory. Note what is deliberately *not* on this
 request: there is no `user_email` and no way to say who a run is for. That is
 the server's to determine — see "Who the run is for" in §5 — because the value
 keys a per-person memory namespace, and a client that could name the person
@@ -1231,7 +1242,9 @@ client that sends a *second* question should pass the first one's `threadId`,
 or the second question opens its own conversation and cannot refer back to the
 first. See "A thread is the conversation" above.
 
-The response, with the twenty token frames elided. Frames are shown whole —
+The response, with all but the first of the twenty token frames elided, and the
+agent's own middleware steps and the `__interrupt__` step (all
+`internal: true`) elided too. Frames are shown whole —
 every field the server sends, so a client can be written against this block
 rather than against a shape that has been tidied:
 
@@ -1239,22 +1252,11 @@ rather than against a shape that has been tidied:
 event: started
 data: {"threadId": "chat-8f2a1c", "seq": 0, "elapsedMs": 0}
 
-event: token
-data: {"node": "in1", "namespace": [], "content": "How did revenue do this quarter?",
-       "block": "text", "usage": null, "activeNode": "in1", "path": ["in1"],
-       "pathSlugs": ["quarterly-brief"], "kind": "ai", "tool": {"name": "", "callId": ""},
-       "interruptible": true, "seq": 1, "elapsedMs": 14}
-
 event: update
-data: {"node": "in1", "namespace": [], "taskId": "__turn_reset__", "internal": false,
+data: {"node": "in1", "namespace": [], "taskId": null, "internal": false,
        "activeNode": "in1", "path": ["in1"], "pathSlugs": ["quarterly-brief"],
-       "output": "How did revenue do this quarter?", "interruptible": true,
-       "seq": 2, "elapsedMs": 15}
-
-event: spawn
-data: {"spawnId": "sp-1", "kind": "subgraph", "parent": "in1", "label": "agent1",
-       "instruction": "", "taskId": null, "namespace": ["agent1:d03d731c-…"],
-       "seq": 3, "elapsedMs": 21}
+       "output": "How did revenue do this quarter?", "interruptible": false,
+       "seq": 1, "elapsedMs": 15}
 
 event: token
 data: {"node": "model", "namespace": ["agent1:d03d731c-…"], "content": "Revenue",
@@ -1268,11 +1270,6 @@ data: {"node": "model", "namespace": ["agent1:d03d731c-…"], "taskId": null,
        "pathSlugs": ["quarterly-brief"], "output": null, "interruptible": true,
        "seq": 24, "elapsedMs": 3402}
 
-event: settled
-data: {"spawnId": "sp-1", "kind": "subgraph", "parent": "in1", "label": "agent1",
-       "taskId": null, "namespace": ["agent1:d03d731c-…"], "outcome": "ok",
-       "seq": 25, "elapsedMs": 3404}
-
 event: update
 data: {"node": "agent1", "namespace": [], "taskId": null, "internal": false,
        "activeNode": "agent1", "path": ["agent1"], "pathSlugs": ["quarterly-brief"],
@@ -1283,14 +1280,15 @@ event: interrupt
 data: {"threadId": "chat-8f2a1c", "node": "approve1",
        "message": "Send this brief to the team?",
        "candidate": "Revenue grew 12% quarter over quarter, driven by the Rock catalogue.",
-       "usage": null, "seq": 27, "elapsedMs": 3418}
+       "usage": null, "seq": 28, "elapsedMs": 3418}
 ```
 
 Three things in that block are the audience rule rather than a coincidence.
 `usage` is `null` and every `token` frame's `usage` is `null` because the
 request named no audience and therefore got `"customer"` — a developer run
-carries the list shown under "`usage`" above. The `spawn`/`settled` pair joins
-on `spawnId` and on nothing else. And `verdict`, `reason` and `check` are
+carries the list shown under "`usage`" above. There is no `spawn` frame,
+because this document mounts nothing and an agent's own loop is not a child.
+And `verdict`, `reason` and `check` are
 absent from that `interrupt` because no grader produced the candidate: the keys
 the frame table marks *only when* are the only ones that may be missing from a
 frame that is otherwise whole.
@@ -1417,20 +1415,20 @@ event: update
 data: {"node": "approve1", "namespace": [], "taskId": null, "internal": false,
        "activeNode": "approve1", "path": ["approve1"], "pathSlugs": ["quarterly-brief"],
        "output": "Revenue grew 12% quarter over quarter, driven by the Rock catalogue.",
-       "interruptible": true, "seq": 1, "elapsedMs": 6}
+       "interruptible": false, "seq": 1, "elapsedMs": 6}
 
-event: token
-data: {"node": "out1", "namespace": [], "content": "Revenue grew 12% quarter over quarter, driven by the Rock catalogue.",
-       "block": "text", "usage": null, "activeNode": "out1", "path": ["out1"],
-       "pathSlugs": ["quarterly-brief"], "kind": "ai", "tool": {"name": "", "callId": ""},
-       "interruptible": true, "seq": 2, "elapsedMs": 9}
+event: update
+data: {"node": "out1", "namespace": [], "taskId": null, "internal": false,
+       "activeNode": "out1", "path": ["out1"], "pathSlugs": ["quarterly-brief"],
+       "output": "Revenue grew 12% quarter over quarter, driven by the Rock catalogue.",
+       "interruptible": false, "seq": 2, "elapsedMs": 9}
 
 event: done
 data: {"threadId": "chat-8f2a1c",
        "answer": "Revenue grew 12% quarter over quarter, driven by the Rock catalogue.",
        "decisions": {"approve1": "approved"}, "routes": {},
        "outputs": {"in1": "…", "agent1": "…", "approve1": "…", "out1": "…"},
-       "nested": {}, "attempts": 1, "mermaid": "graph TD;…",
+       "nested": {"outputs": {}, "decisions": {}}, "attempts": 1, "mermaid": "graph TD;…",
        "publishedRejected": false, "usage": null,
        "seq": 3, "elapsedMs": 11}
 ```
@@ -1458,7 +1456,7 @@ while `POST /api/runs` reported both).
 
 ```json
 {
-  "mermaid": "---\nconfig:\n  flowchart:\n    curve: linear\n---\ngraph TD;\n\t__start__(<p>__start__</p>)\n\tagent1(agent1)\n\tapprove1(approve1)\n\tin1(in1)\n\tout1(out1)\n\t__start__ --> in1;\n\tagent1 --> approve1;\n\tapprove1 -. &nbsp;approved&nbsp; .-> out1;\n\tin1 --> agent1;\n\tout1 --> __end__;\n"
+  "mermaid": "---\nconfig:\n  flowchart:\n    curve: linear\n---\ngraph TD;\n\t__start__(<p>__start__</p>)\n\tagent1(agent1)\n\tapprove1(approve1)\n\tin1(in1)\n\tout1(out1)\n\t__default_error_handler__(<p>__default_error_handler__</p>)\n\t__end__(<p>__end__</p>)\n\t__start__ --> in1;\n\tagent1 --> approve1;\n\tapprove1 -. &nbsp;approved&nbsp; .-> out1;\n\tin1 --> agent1;\n\tout1 --> __end__;\n\tclassDef default fill:#f2f0ff,line-height:1.2\n\tclassDef first fill-opacity:0\n\tclassDef last fill:#bfb6fc\n"
 }
 ```
 
@@ -1504,10 +1502,10 @@ different questions.
 
 ```
 POST /api/workflows            {"name": "My Workflow", "document": {...}}
-  → 201 {"slug": "my-workflow", "document": {...}}
+  → 201 {"slug": "my-workflow", "name": "My Workflow", "document": {...}, "digest": "…"}
 
 POST /api/workflows            {"name": "My Workflow", "document": {...}}
-  → 201 {"slug": "my-workflow-2", "document": {...}}
+  → 201 {"slug": "my-workflow-2", "name": "My Workflow", "document": {...}, "digest": "…"}
 ```
 
 **A name is not an identity, so a client must not derive a slug from one.** The
@@ -2050,8 +2048,8 @@ open http://localhost:8765/minimal-client.html
       for (const frame of frames) {
         const name = frame.match(/^event: (.*)$/m)?.[1];
         const data = JSON.parse(frame.match(/^data: (.*)$/m)?.[1] ?? "{}");
-        // Every text-producing node emits tokens — the input node echoes your
-        // question, the output node re-renders the answer. Key on data.node.
+        // Models and tools emit tokens, not only the node that replies. Key on
+        // data.node. The settled answer is on the terminal frame.
         if (name === "token") out.textContent += data.content;
         // Every terminal frame names its thread. Remember it, or the next ask
         // opens a fresh conversation and every follow-up loses its antecedent.

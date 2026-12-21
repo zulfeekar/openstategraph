@@ -202,11 +202,8 @@ re-wiring is the gesture users reach for, and making them delete first is
 friction with no safety benefit. A genuinely full **multi-slot** input rejects,
 because there is no obvious incumbent to displace.
 
-The replacement is still **silent**, and that is a known gap rather than a
-decision: the validator names the link it is about to displace and nothing
-shows the user. It bit hardest when the cap was counting links, because then it
-fired on fan-in that was never ambiguous — `workflow-gallery/77` carries what
-is left.
+The editor says so when it happens: *"Replaced the link from …"*, naming the
+node whose link was displaced (`workflow-gallery/77`).
 
 ---
 
@@ -223,7 +220,7 @@ Seven of them, in this order:
 | 20 | `self-loop` | a node feeding itself |
 | 30 | `duplicate` | the same pair of ports linked twice |
 | 40 | `type-compatibility` | *"Text output can't feed a Tool input"* |
-| 45 | `source-capability` | a source that does not declare the input `sourceMustDeclare` names — *"only a node that dispatches workers may feed this"* |
+| 45 | `source-capability` | a source that does not declare the input `sourceMustDeclare` names; the sentence is the port's own, such as *"Format Report joins the worker_results a supervisor’s fan-out writes to graph state …"* |
 | 50 | `capacity` | more *concurrent producers* than the port allows (a full single-slot input *replaces*) |
 | 60 | `acyclic` | any cycle that does not close on a `feedback` edge |
 

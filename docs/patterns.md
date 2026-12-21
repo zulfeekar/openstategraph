@@ -19,9 +19,9 @@ conditional edges. The authoritative picture of any workflow you build is the
 top bar's **View compiled graph**, which renders `draw_mermaid()` on the
 compiled graph, locally, with no network call.
 
-That editor view still draws each mount as one flat box (`workflow-gallery`
-56). `openstategraph graph <package>` and `CompiledWorkflow.mermaid()` open
-them: a mount is a closure over the child's `invoke()` rather than a LangGraph
+That editor view opens each mount to any depth (`workflow-gallery` 56), and so
+do `openstategraph graph <package>` and `CompiledWorkflow.mermaid()`. A mount
+is a closure over the child's `invoke()` rather than a LangGraph
 subgraph, so LangGraph's `xray` cannot see into it, and the compiler records
 what it built instead. An agent is a closure too and stays one box — it has no
 second document to show.
@@ -470,9 +470,9 @@ sits among them — the palette's only **organism**:
   second Chinook package on its `data_query` branch, and this page described
   that as the demonstration. It no longer does — the two Chinook documents
   were collapsed into one, so the analyst is an inline branch. The atom is
-  unchanged and still exercised by a shipped document, but no *visible*
-  example demonstrates it any more. That cost was accepted deliberately: the
-  second document was hidden, and it was the one the editor opened.
+  unchanged. The examples that demonstrate it now are `nested-mounts`,
+  `same-package-twice` and `delegate-by-mount`.
+
   **A second organism used to be listed here.** `team.workflow` mounted the
   same way and compiled identically — `node_runtime` dispatched both type ids
   to one builder with no branch — and this page's advice was to pick a card.

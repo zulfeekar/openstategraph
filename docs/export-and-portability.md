@@ -9,7 +9,7 @@ Short answers first, mechanics after.
 | Question | Today |
 | --- | --- |
 | Zero-dependency pure-LangGraph export | **No.** `openstategraph` compiles a `StateGraph` in memory; nothing writes that construction out as source. See [§1](#1-exporting-with-zero-openstategraph-dependency). |
-| An MCP layer | **Yes, shipped.** `openstategraph mcp`, 9 tools, documented in [`mcp.md`](mcp.md) / [`decisions/mcp-layer.md`](decisions/mcp-layer.md). See [§2](#2-the-mcp-layer-status-and-roadmap). |
+| An MCP layer | **Yes, shipped.** `openstategraph mcp`, 18 tools, documented in [`mcp.md`](mcp.md) / [`decisions/mcp-layer.md`](decisions/mcp-layer.md). See [§2](#2-the-mcp-layer-status-and-roadmap). |
 | Node/TypeScript plug-and-play export | **No, and not planned.** No LangGraph.js anywhere in this repo; TypeScript here never executes a graph. See [§3](#3-output-shape-python-vs-nodetypescript). |
 
 ---
@@ -29,10 +29,10 @@ graph by calling the real `langgraph.graph.StateGraph` builder API directly —
 Python process that has `openstategraph` imported. Nothing in the backend
 serializes it back out as a `.py` file: a repo-wide search for the usual
 codegen verbs (`to_source`, `generate_module`, `ast.unparse`, `write_python`)
-finds nothing that writes source. (`ast.unparse` does appear, three times, in
-`backend/tests/test_data_key_contract.py` — quoting an expression back into an
-assertion message. That is the opposite direction.) The one **export** in this
-codebase that produces an artifact — `plugin_interop.export_plugin()`, also
+finds nothing that writes source. (`ast.unparse` does appear, only under
+`backend/tests/`, where tests read source and compare it. That is the opposite
+direction.) The one **export** of a workflow in this codebase that produces an
+artifact — `plugin_interop.export_plugin()`, also
 reachable as the MCP `export_plugin` tool and
 `GET /api/workflows/{slug}/plugin-export` — renders `skills/` and
 extension metadata as an **Agent Plugins v1** bundle (`plugin.json` +
@@ -134,11 +134,12 @@ The framing, from `mcp.md`: *"Your LLM composes. This server is the ground
 truth and the artifact factory."* Compile and validate are stateless and
 model-free — that half needs no provider key at all.
 
-### The 9 tools
+### The 18 tools
 
 | Tool | Does |
 | --- | --- |
 | `get_node_vocabulary` | **mandatory first call.** The node/port catalogue, generated from the same TypeScript source of truth the editor uses (`npm run generate:ports`, CI-gated against drift) |
+| `get_engineering_rules` | the rules this product is built by, for an agent about to write one |
 | `compile_workflow` | validates + returns the compiled topology as Mermaid, plus `warnings`/`findings` |
 | `validate_workflow` | findings only, no compile |
 | `list_workflows` | the catalogue, editor or `/chat` surface |
@@ -146,7 +147,9 @@ model-free — that half needs no provider key at all.
 | `get_knowledge` | a package's second-brain docs |
 | `export_plugin` | the Agent Plugins bundle from §1 — not the graph |
 | `save_workflow_draft` | writes a draft. **No publish, no delete tool exists** — "a human clicks publish in the editor," enforced, not just documented |
-| `run_workflow` | the only tool that spends model budget; removable entirely via `OPENSTATEGRAPH_MCP_ALLOW_RUNS=0`, which the other 8 don't need |
+| `run_workflow` | the only tool that spends model budget; removable entirely via `OPENSTATEGRAPH_MCP_ALLOW_RUNS=0`, which the others don't need. The config `init` writes sets it to `0` |
+| `kanban_list_cards`, `kanban_show_card`, `kanban_triage` | read the patrol board |
+| `kanban_file_card`, `kanban_attend_card`, `kanban_set_stage`, `kanban_answer_card`, `kanban_release_card` | file a card and move it through its stages; [`mcp.md`](mcp.md) has the rules |
 
 ### Roadmap — the real open items, from `decisions/mcp-layer.md` §5–6
 
@@ -166,8 +169,9 @@ model-free — that half needs no provider key at all.
   on (ticket 05) is already done, so this is the next unblocked piece.
 - **No rate limiting, quotas, or audit log.** Called out as "the largest
   remaining gap on this layer" — tracked as **SEC-02**.
-- **No MCP client.** The server can't consume someone else's MCP tools, and
-  importing a client's `mcp.json` stays an explicit, reported gap (see
+- **No `mcp.json` importer.** A workflow can use another server's tools: the
+  `tool.mcp` node binds them to an agent. What is missing is turning a client's
+  `mcp.json` into those nodes. That stays an explicit, reported gap (see
   [`decisions/agent-plugins.md`](decisions/agent-plugins.md) §7).
 - **Compile is stateless**, so it can't resolve a `workflow.subgraph` child or
   a package-local `tool.*` — reported as a
