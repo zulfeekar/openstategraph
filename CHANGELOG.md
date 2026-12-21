@@ -56,8 +56,10 @@ or an upgrade of those packages brings them in.
 - **API responses from `openstategraph serve` no longer wait on the network
   stack.** Each response's body waited for the client to acknowledge its
   headers. On Linux that added about 40 ms to every one: opening a workflow
-  (`GET /api/workflows/{slug}`) went from 43.3 ms to 2.7 ms. The change
-  has no effect on macOS.
+  (`GET /api/workflows/{slug}`) went from 43.3 ms to 2.7 ms. The delay is
+  now switched off on macOS as well, where no figure was measured.
+- **`openstategraph[server]` now requires `fastapi>=0.117`.** 0.115 and
+  0.116 were accepted and could not import the app.
 - **The editor's files are sent compressed** to a browser that accepts gzip.
   The first load is 448 kB instead of 1.52 MB: 373 ms instead of 875 ms on a
   20 Mbit/s link, both changes together. On the same machine compressing costs

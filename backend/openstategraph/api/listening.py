@@ -44,10 +44,12 @@ class PortUnavailable(RuntimeError):
 
 def _bind(host: str, port: int) -> socket.socket:
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
-    # The protocol is named because asyncio turns Nagle's algorithm off only for
-    # a socket that names it. Without it, a response's body waits for the
-    # client's delayed ACK of its headers: 40 ms per request on Linux.
     sock = socket.socket(family, socket.SOCK_STREAM, socket.IPPROTO_TCP)
+    # Nagle's algorithm off, or a response's body waits for the client's delayed
+    # ACK of its headers: 40 ms per request on Linux. asyncio does this itself
+    # only when an accepted socket reports TCP as its protocol, which on macOS
+    # it does not. Set on the listener, every accepted socket inherits it.
+    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     # Lets a restart reuse a port still in TIME_WAIT. It does NOT let two live
     # listeners share one, which is the whole reason bind() can still fail
     # below — and must, or `--port N` would stop meaning N.
