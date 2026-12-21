@@ -2726,7 +2726,7 @@
     "description": "Everything the canvas editor and `/chat` do goes through the endpoints below \u2014 there is no private API, so a third client is a supported thing to build rather than a reverse-engineering exercise.\n\n**Two parts of the contract are not in this document, and cannot be.** `POST /api/runs/stream`, `POST /api/runs/resume` and `GET /api/events` are Server-Sent Event streams; OpenAPI has no vocabulary for a frame sequence, an event-name union, or the guarantee that exactly one of `done`/`interrupt`/`error` is the last frame. Those are written out in `docs/api.md`, which is also where the five calls a custom chat actually needs are shown end to end.\n\nThis document is generated from the app and committed at `docs/openapi.json`; the live one is served at `/openapi.json`.",
     "summary": "The HTTP surface both shipped UIs are built on.",
     "title": "OpenStateGraph runtime",
-    "version": "0.1.0"
+    "version": "0.4.1"
   },
   "openapi": "3.1.0",
   "paths": {

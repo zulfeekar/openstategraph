@@ -137,18 +137,21 @@ class TestWhatDepthActuallyCosts:
     """The ticket's premise, measured. Depth alone is free; instances are not."""
 
     @pytest.fixture(scope="class")
-    def shallow(self, tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, int, Any]:
+    @classmethod
+    def shallow(cls, tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, int, Any]:
         return _run(_one_leaf(tmp_path_factory.mktemp("shallow")))
 
     @pytest.fixture(scope="class")
-    def deep(self, tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, int, Any]:
+    @classmethod
+    def deep(cls, tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, int, Any]:
         root = tmp_path_factory.mktemp("deep")
         _loop_package(root, "leaf", None)
         _mounter(root, "mid", ["leaf"])
         return _run(_mounter(root, "top", ["mid"]))
 
     @pytest.fixture(scope="class")
-    def wide(self, tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, int, Any]:
+    @classmethod
+    def wide(cls, tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, int, Any]:
         root = tmp_path_factory.mktemp("wide")
         _loop_package(root, "leaf", None)
         return _run(_mounter(root, "top", ["leaf", "leaf", "leaf"]))
@@ -258,7 +261,8 @@ class TestIsolationSurvives:
     """
 
     @pytest.fixture(scope="class")
-    def both(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def both(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         root = tmp_path_factory.mktemp("positions")
         _loop_package(root, "leaf", None)
         return _run(_mounter(root, "top", ["leaf", "leaf"]))

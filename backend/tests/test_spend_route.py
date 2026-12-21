@@ -85,7 +85,8 @@ class TestThePublishedContract:
     """
 
     @pytest.fixture(scope="class")
-    def openapi(self) -> dict:
+    @classmethod
+    def openapi(cls) -> dict:
         return json.loads((REPO / "docs/openapi.json").read_text(encoding="utf-8"))
 
     def test_the_path_is_published(self, openapi: dict) -> None:

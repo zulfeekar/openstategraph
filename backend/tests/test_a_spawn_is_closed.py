@@ -28,6 +28,7 @@ import json
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
 from conftest import ScriptedGraph, drive_fold
 
 from openstategraph.compile.diagnostics import CompileDiagnostics
@@ -416,9 +417,22 @@ def test_every_swept_close_is_dated_not_only_the_first() -> None:
     assert closes[0]["seq"] != closes[1]["seq"]
 
 
-def test_a_customers_close_frame_is_the_developers_close_frame() -> None:
-    """A cadence is not a disclosure, and neither is *that* a child finished."""
+def test_a_customers_close_frame_is_the_developers_close_frame(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cadence is not a disclosure, and neither is *that* a child finished.
+
+    `elapsedMs` is part of the comparison, so the two runs share a clock that
+    ticks once per reading. On the real one they differ by however long each
+    run took, and the first run in a process pays ~250 ms of lazy imports.
+    """
+    from itertools import count
+
+    from openstategraph.api import frame_clock
     from openstategraph.api.audience import Audience
+
+    ticks = count()
+    monkeypatch.setattr(frame_clock, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
 
     def closes(audience: Any) -> list[dict[str, Any]]:
         return [d for name, d in _frames(list(_FANOUT), audience) if name == "settled"]

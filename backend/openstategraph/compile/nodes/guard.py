@@ -160,8 +160,10 @@ def _guardrail(self: "NodeRuntime", node_id: str, node: dict[str, Any], plan: Co
     and this node runs afterwards, so the live wire is already past. That
     is not a gap to paper over here — LangChain draws the identical line
     and answers the second half with `PIIMiddleware(apply_to_output=True)`,
-    whose stream transformer sits *inside* the agent. Middleware on the
-    agent base, never a node; see `.scratch/guardrails/map.md`.
+    *inside* the agent. Since langchain 1.7.0 that costs the token stream:
+    the reply is held, redacted and emitted as one message. This compiler
+    never attaches it, so its own token stream is unchanged. Middleware on
+    the agent base, never a node; see `.scratch/guardrails/map.md`.
     """
     from openstategraph.abc.guardrail import Guardrail
 

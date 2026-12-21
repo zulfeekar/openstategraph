@@ -47,6 +47,13 @@ def operations(document: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]
     ]
 
 
+def test_the_running_app_reports_the_installed_version() -> None:
+    from openstategraph import __version__
+    from openstategraph.api.main import create_app
+
+    assert create_app().version == __version__
+
+
 class TestTheCommittedSnapshot:
     def test_it_exists(self) -> None:
         assert ARTIFACT_PATH.is_file(), (

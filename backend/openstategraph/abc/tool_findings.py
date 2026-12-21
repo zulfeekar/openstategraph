@@ -188,6 +188,13 @@ _TABLE: dict[str, _Finding] = {
 # shape resolves to nothing, produces no line, and looks exactly like a tool
 # with nothing to report.
 #
+# `read_file` has two shapes, and both are read. `deepagents` 0.7.14 replaced
+# the line-number gutter and the closing pagination note with a status header
+# above verbatim file content — `"@@ lines 1-100 of 250 | next offset 100 @@"`
+# — and until this module learned it the finding simply vanished. The older
+# shape stays because `[deep]` still admits 0.7.5-0.7.13. Both were captured
+# off the real tools, 0.7.5 through 0.7.54, on 2026-12-21.
+#
 # ## A path is never spoken here, and this is the rule
 #
 # Every one of these results carries a path — `ls` returns nothing else, and
@@ -236,6 +243,20 @@ _READ_PAGINATION = re.compile(r"\[Read (\d+) lines? \(lines \d+-\d+ of (\d+) tot
 #: How a rendered line is numbered: right-aligned number, two spaces, content.
 _NUMBERED_LINE = re.compile(r"^ *(\d+)  ", re.MULTILINE)
 
+#: The status header above a `read_file` result since `deepagents` 0.7.14.
+#: Anchored to the start, past only the harness's own bracketed notices, so
+#: a line of *file content* that looks like a header can never be read as one.
+_READ_HEADER = re.compile(
+    r"\A(?:\[[^\n]*\]\n)*@@ lines (?P<start>\d+)-(?P<end>\d+)(?: of (?P<total>\d+))?"
+    r"(?P<notes>(?: \| [^|\n]+)*) @@(?:\n|\Z)"
+)
+
+#: The header's account of a single line too long to return whole.
+_READ_SHOWN_CHARS = re.compile(r"\| (\d+) of \d+ chars")
+
+#: The header's account of trailing lines dropped to fit a size budget.
+_READ_CUT_TO_SIZE = "truncated due to size"
+
 #: `edit_file`'s count, the one number it reports.
 _REPLACED = re.compile(r"replaced (\d+) instance")
 
@@ -251,6 +272,24 @@ def _plural(count: int, singular: str, plural: str) -> str:
     return singular if count == 1 else plural
 
 
+def _headed_read(header: re.Match[str], body: str) -> str:
+    """The same sentences as the numbered shape, read off the status header."""
+    if body.strip() == _EMPTY_FILE_NOTE:
+        return "That file is empty."
+    shown = _READ_SHOWN_CHARS.search(header["notes"])
+    if shown is not None:
+        return f"Read the first {int(shown.group(1))} characters of one very long line."
+    read = int(header["end"]) - int(header["start"]) + 1
+    total = int(header["total"]) if header["total"] else None
+    if total is not None and read < total:
+        return f"Read {read} of {total} lines in the file."
+    if read == 1:
+        return f"Read {len(body)} characters on one line."
+    if _READ_CUT_TO_SIZE in header["notes"]:
+        return f"Read the first {read} lines of the file."
+    return f"Read {read} lines."
+
+
 def _harness_read_file(text: str) -> str | None:
     """Lines read, and whether that is the whole file.
 
@@ -261,6 +300,9 @@ def _harness_read_file(text: str) -> str | None:
     is not. So a single-line read reports *characters*, which is the unit that
     carries the information when lines do not.
     """
+    header = _READ_HEADER.match(text)
+    if header is not None:
+        return _headed_read(header, text[header.end() :])
     if _EMPTY_FILE_NOTE in text:
         return "That file is empty."
     paginated = _READ_PAGINATION.search(text)

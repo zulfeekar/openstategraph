@@ -26,6 +26,8 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from openstategraph import __version__
+
 # `basicConfig` is a no-op if the root logger already has handlers (e.g. under
 # pytest, or when `uvicorn --log-config` sets its own), so this is safe to call
 # unconditionally rather than guessing whether we're the entrypoint.
@@ -261,7 +263,7 @@ def create_app(
 
     app = FastAPI(
         title="OpenStateGraph runtime",
-        version="0.1.0",
+        version=__version__,
         # Ticket 06: one process may serve one state directory, and this is
         # where that is enforced against `uvicorn --workers N` — the launcher
         # that leaves no trace in the environment for the CLI to refuse.

@@ -113,7 +113,8 @@ class TestARunawayLoopAnswersInsteadOfRaising:
     too small for the laps `maxAttempts: 500` buys."""
 
     @pytest.fixture(scope="class")
-    def run(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def run(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         package = _package(
             tmp_path_factory.mktemp("runaway"), "evaluator-optimizer", {"grader1": 500}
         )
@@ -168,7 +169,8 @@ class TestALoopThatSettlesPaysNothing:
     would truncate every workflow with a cycle in it."""
 
     @pytest.fixture(scope="class")
-    def run(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def run(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         package = _package(
             tmp_path_factory.mktemp("settles"), "evaluator-optimizer", {"grader1": 3}
         )
@@ -194,7 +196,8 @@ class TestAnExhaustedGraderStillReportsItself:
     budget."""
 
     @pytest.fixture(scope="class")
-    def run(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def run(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         package = _package(
             tmp_path_factory.mktemp("capped"), "evaluator-optimizer", {"grader1": 2}
         )

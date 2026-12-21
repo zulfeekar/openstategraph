@@ -161,7 +161,8 @@ class TestALongPassTailPublishesInsteadOfRaising:
     """The defect, at the layer a caller stands on."""
 
     @pytest.fixture(scope="class")
-    def run(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def run(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         package = _long_tail(tmp_path_factory.mktemp("longtail"))
         model = _NeverRelents()
         workflow = load_workflow(package, model=model)
@@ -193,7 +194,8 @@ class TestALongReviseLapPublishesToo:
     """The exposure the ticket asked to be checked rather than assumed."""
 
     @pytest.fixture(scope="class")
-    def run(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def run(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         package = _long_lap(tmp_path_factory.mktemp("longlap"))
         model = _NeverRelents()
         workflow = load_workflow(package, model=model)
@@ -216,7 +218,8 @@ class TestTheOneNodeTailIsUnchanged:
     reproduce it: one more lap (2) plus the tail (1) is the constant 3."""
 
     @pytest.fixture(scope="class")
-    def run(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def run(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         package = _one_node_tail(tmp_path_factory.mktemp("shorttail"))
         model = _NeverRelents()
         workflow = load_workflow(package, model=model)

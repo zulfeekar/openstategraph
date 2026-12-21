@@ -122,7 +122,8 @@ def _reply_frames(events: list[tuple[str, dict[str, Any]]]) -> list[dict[str, An
 
 class TestTheRecordedRevisionLoop:
     @pytest.fixture(scope="class")
-    def frames(self) -> list[dict[str, Any]]:
+    @classmethod
+    def frames(cls) -> list[dict[str, Any]]:
         return _reply_frames(_replay(Audience.CUSTOMER, CHECKED))
 
     def test_the_run_really_goes_round_the_loop(self) -> None:

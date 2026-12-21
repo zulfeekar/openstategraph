@@ -17,9 +17,12 @@ Proves, against the installed `deepagents` and `langchain` packages directly
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 from deepagents.backends import FilesystemBackend
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain.agents import create_agent
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 
 from openstategraph.abc.agent import AbstractAgentNode
 from openstategraph.abc.deep_tier_offload import (
@@ -48,35 +51,25 @@ def test_skill_body_absent_from_initial_prompt_but_name_and_description_present(
         sources=[virtual_root],
     )
 
-    # SkillsMiddleware renders its system-prompt fragment from discovered
-    # metadata at construction — this is the progressive-disclosure claim
-    # itself: only name + description enter the prompt.
-    prompt_fragment = mw.system_prompt_template.format(
-        skills_locations="",
-        skills_load_warnings="",
-        skills_list=_render_skills_list(mw),
+    # The progressive-disclosure claim itself, read off what a real agent
+    # sends the model: only name + description enter the prompt.
+    model = _RecordingModel(messages=iter([AIMessage(content="ok")]))
+    create_agent(model, middleware=[mw]).invoke(
+        {"messages": [{"role": "user", "content": "hi"}]}
     )
-    assert "Say hello politely." in prompt_fragment
-    assert "Full instructions go here." not in prompt_fragment
+    prompt = "\n".join(str(m.text) for m in model.seen if isinstance(m, SystemMessage))
+    assert "Say hello politely." in prompt
+    assert "Full instructions go here." not in prompt
 
 
-def _render_skills_list(mw) -> str:
-    # Mirrors what the middleware itself builds into state at startup —
-    # exercised directly rather than through a live agent run.
-    lines = []
-    for source in mw.sources:
-        backend = mw._backend
-        for entry in backend.ls(source).entries or []:
-            if entry.get("is_dir"):
-                skill_path = f"{entry['path'].rstrip('/')}/SKILL.md"
-            else:
-                skill_path = entry["path"]
-            read = backend.read(skill_path)
-            if read.error or read.file_data is None:
-                continue
-            frontmatter = read.file_data["content"].split("---")[1]
-            lines.append(frontmatter)
-    return "\n".join(lines)
+class _RecordingModel(GenericFakeChatModel):
+    """Keeps the messages it was sent."""
+
+    seen: list[Any] = []
+
+    def _generate(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
+        self.seen = list(messages)
+        return super()._generate(messages, *args, **kwargs)
 
 
 def test_skill_body_is_reachable_on_demand(tmp_path):

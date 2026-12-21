@@ -326,7 +326,9 @@ class TestReadThroughCache:
         )
         assert invoked1 is True
         assert invoked2 is False
-        assert out2 is result
+        # Not `is`: a message is born with an id since langchain-core 1.9.0,
+        # and a reused answer always sheds the stored one (`_answering`).
+        assert (out2.content, out2.tool_call_id) == (result.content, result.tool_call_id)
 
     def test_a_hit_answers_the_call_that_asked_not_the_one_that_first_ran(self) -> None:
         """`launch-readiness/159`. The stored `ToolMessage` carries the *first*
@@ -403,7 +405,7 @@ class TestReadThroughCache:
 
         def node(state: _State, runtime=None):
             middleware_out = mw.wrap_tool_call(request, handler)
-            assert middleware_out is result
+            assert middleware_out.content == result.content
             return {"step": state.get("step", 0) + 1}
 
         graph = (

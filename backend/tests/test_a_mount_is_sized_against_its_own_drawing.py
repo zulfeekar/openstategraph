@@ -162,12 +162,14 @@ class TestAChildAskingForLessGetsLess:
     """The direction that can be honoured with no cost to the caller."""
 
     @pytest.fixture(scope="class")
-    def baseline(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def baseline(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         """The same package saving nothing: what the run alone buys."""
         return _run_one_level(tmp_path_factory.mktemp("baseline"), None, ROOMY)
 
     @pytest.fixture(scope="class")
-    def small(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def small(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run_one_level(tmp_path_factory.mktemp("small"), SMALL, ROOMY)
 
     def test_the_saved_number_shortens_the_loop(self, small: Any, baseline: Any) -> None:
@@ -197,11 +199,13 @@ class TestACallersCeilingIsNeverExceeded:
     risks, so it is tested in the direction that would catch an overspend."""
 
     @pytest.fixture(scope="class")
-    def baseline(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def baseline(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run_one_level(tmp_path_factory.mktemp("ceil-base"), None, ROOMY)
 
     @pytest.fixture(scope="class")
-    def greedy(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def greedy(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run_one_level(tmp_path_factory.mktemp("greedy"), 1000, ROOMY)
 
     def test_a_child_asking_for_far_more_does_not_outrun_a_child_asking_for_nothing(
@@ -226,7 +230,8 @@ class TestTheCallerIsToldWhatCouldNotBeHonoured:
     silence — and the sentence stays in this product's vocabulary."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run_one_level(tmp_path_factory.mktemp("told"), 200, STARVED)
 
     def test_it_names_both_numbers(self, result: Any) -> None:
@@ -258,7 +263,8 @@ class TestThreeLevelsDeep:
     inside a mount reads its own document — and it must obey the same rule."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         root = tmp_path_factory.mktemp("deep")
         _loop_package(root, "deep-grandchild", SMALL)
         _mounter(root, "deep-mid", "deep-grandchild")
@@ -267,7 +273,8 @@ class TestThreeLevelsDeep:
         return whatever_it_produced(lambda: workflow.ask("Go.", recursion_limit=ROOMY))
 
     @pytest.fixture(scope="class")
-    def baseline(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def baseline(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         root = tmp_path_factory.mktemp("deep-base")
         _loop_package(root, "deep-grandchild", None)
         _mounter(root, "deep-mid", "deep-grandchild")

@@ -75,7 +75,8 @@ class TestTheReplanLoopCompiles:
     """The ticket's probe, as a test."""
 
     @pytest.fixture(scope="class")
-    def plan(self) -> Any:
+    @classmethod
+    def plan(cls) -> Any:
         return _plan(REPLAN_NODES, REPLAN_EDGES)
 
     def test_the_document_is_exactly_the_shape_the_ticket_probed(
