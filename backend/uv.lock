@@ -2009,7 +2009,7 @@ requires-dist = [
     { name = "databricks-sql-connector", marker = "extra == 'databricks'", specifier = ">=3.4,<5" },
     { name = "deepagents", marker = "extra == 'deep'", specifier = ">=0.7.5,<0.7.55" },
     { name = "fastapi", marker = "extra == 'dev'", specifier = "==0.141.1" },
-    { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.115,<0.142" },
+    { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.117,<0.142" },
     { name = "filelock", marker = "extra == 'bastion'", specifier = ">=4.3.0" },
     { name = "langchain", specifier = ">=1.0,<2" },
     { name = "langchain-anthropic", marker = "extra == 'anthropic'", specifier = ">=1.0,<2" },

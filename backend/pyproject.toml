@@ -164,7 +164,7 @@ server = [
     # A range for adopters, an exact pin for contributors — see `[dev]`. This
     # bound is what stops the *next* silent break; the pin is what makes
     # `docs/openapi.json` reproducible.
-    "fastapi>=0.115,<0.142",
+    "fastapi>=0.117,<0.142",
     "uvicorn>=0.30",
     "python-multipart>=0.0.9",
     # The local MCP server is part of the developer experience (owner
