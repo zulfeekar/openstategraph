@@ -54,6 +54,15 @@ def test_a_client_that_cannot_decompress_gets_the_plain_file(client: TestClient)
     assert response.text == BUNDLE
 
 
+def test_a_ranged_request_is_left_uncompressed(client: TestClient) -> None:
+    # Older Starlette releases gzip a 206 and keep the plain file's byte range.
+    response = client.get(ASSET, headers={"accept-encoding": "gzip", "range": "bytes=0-9999"})
+
+    assert response.status_code == 206
+    assert "content-encoding" not in response.headers
+    assert response.text == BUNDLE[:10000]
+
+
 def test_an_embedded_editor_gets_the_same_treatment(editor_env: Path) -> None:
     host = FastAPI()
     mount_openstategraph(host, "/osg", workflows_root=editor_env)

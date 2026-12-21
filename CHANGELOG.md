@@ -5,14 +5,16 @@
 No Python name, CLI flag, HTTP route or `workflow.json` field was removed.
 These are the changes that can make an existing project behave differently.
 
-- **A model refusal now fails a deep-agent step.** When the model declines, the
-  Deep Agents harness raises `ModelRefusalError`. The step is retried like any
-  other error, so it costs three model calls, and then it fails.
-  `workflow.ask()` raises `RunProducedNothing` with the refusal in its message.
-  Before, the run finished with *"The workflow finished without producing an
-  answer."* and a warning. If you read that sentence to detect a refusal in a
-  deep agent, catch the exception or read `.failures`. Steps in the ordinary
-  agent tier behave as before.
+- **A model refusal now fails a deep-agent step under `workflow.ask()`.**
+  When the model declines, the Deep Agents harness raises
+  `ModelRefusalError`. The step is retried like any other error, so it costs
+  three model calls, and then `ask()` raises `RunProducedNothing` with the
+  refusal in its message. A streamed run (`/api/runs/stream`, which the
+  editor uses) with an OpenAI model is not affected: it still ends with the
+  sentence below. Before, the run finished with *"The workflow finished
+  without producing an answer."* and a warning. If you read that sentence to
+  detect a refusal in a deep agent, catch the exception or read `.failures`.
+  Steps in the ordinary agent tier behave as before.
 - **A deep agent reads 1000 lines of a file at a time.** It was 100. The agent
   needs fewer calls for a long file, and one call can put ten times more text in
   the prompt. An agent that asks for a `limit` still gets that limit.
@@ -28,7 +30,7 @@ or an upgrade of those packages brings them in.
 
 - **`gpt-5` with a reasoning effort now warns, and the effort is not sent.**
   From `langchain-openai` 1.8.11 the package no longer lists effort levels for
-  `gpt-5` and `gpt-5-mini`, so we read them as models that do not take the
+  `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro` and `gpt-5-codex`, so we read them as models that do not take the
   setting. The run continues at the model's own default. `gpt-5.1` and later are
   not affected. To keep an effort, choose one of those.
 - **`PIIMiddleware(apply_to_output=True)` stops token streaming.** From

@@ -13,7 +13,8 @@
 >   it). 0.7.22 moved the slot `skills=` fills from first to just before prompt
 >   caching. `BARE_STACKS` in that test is the list per release.
 > - **A model refusal is an error.** `ModelRefusalMiddleware` raises
->   `ModelRefusalError`, so the node fails instead of returning an empty answer.
+>   `ModelRefusalError`, so under `ask()` the node fails instead of returning an
+>   empty answer. A streamed OpenAI refusal does not raise it.
 > - **Skills do reach a deep agent.** The compiler passes its own
 >   `SkillsMiddleware` through `middleware=`, on a backend it controls
 >   (`backend/openstategraph/abc/deep_tier_offload.py`). It does not use

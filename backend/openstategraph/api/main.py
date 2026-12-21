@@ -215,12 +215,14 @@ class EditorAssetCompression(GZipMiddleware):
 
     Scoped by path rather than left to `GZipMiddleware`'s own list of excluded
     content types: `[server]` accepts Starlette releases that have no such list,
-    and there a run's event stream would sit in the compressor.
+    and there a run's event stream would sit in the compressor. A ranged request
+    passes too: some of those releases gzip a 206 and keep the plain byte range.
     """
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         path = scope.get("path", "").removeprefix(scope.get("root_path", ""))
-        if path.startswith("/assets/"):
+        ranged = any(name == b"range" for name, _ in scope.get("headers", ()))
+        if path.startswith("/assets/") and not ranged:
             await super().__call__(scope, receive, send)
         else:
             await self.app(scope, receive, send)
