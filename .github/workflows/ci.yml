@@ -184,7 +184,8 @@ jobs:
       # guards regressions, raised as it climbs. Live-API tests stay opt-in.
       # Deliberately unconditional — every leg of the matrix must actually run
       # the suite, and coverage is cheap next to the install above.
-      - run: python -m pytest -q --cov=backend/openstategraph --cov-fail-under=85
+      # `-n 4` because the runner has four cores.
+      - run: python -m pytest -q -n 4 --cov=backend/openstategraph --cov-fail-under=85
   # The proof a green test suite cannot give (framework-packaging §3.6): build
   # the wheel, install it in an EMPTY venv outside the checkout, and drive it
   # with cwd outside the repo and PYTHONPATH empty. `pytest.ini` puts a

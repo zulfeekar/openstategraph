@@ -250,6 +250,8 @@ dev = [
     # plugin installed. It was: 44 async tests passed locally and failed on CI
     # on 2026-08-27, because this line did not exist (async-first/15).
     "pytest-asyncio>=1.4,<2",
+    # `ci.yml` runs the suite with `-n 4`. A plain `pytest` still runs serially.
+    "pytest-xdist>=3.8,<4",
     # **Pinned exactly, and that is a decision.** `ci.yml` installed a bare
     # `ruff` alongside this extra, so the gate's strictness tracked PyPI: a
     # green run today and a red one tomorrow with no commit in between, and
