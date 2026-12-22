@@ -304,6 +304,10 @@ The grader's `revise` output connects back to the agent's `feedback` input.
 this run it is handed that record, and a candidate whose every tool call failed
 cannot pass on how well it reads — the verdict names the tool and what it
 reported, and an exhausted loop publishes with the answer marked unverified.
+When the step it judges ran queries, it is also shown what they returned (up to
+three per step), so a figure is checked against the rows and not from memory.
+Those rows go to the grader's model; put a step between the two to keep them
+back.
 That is the whole mechanism. There is no Loop node, and there does not need to
 be — a loop is a **cycle in the graph**, not a wrapper around one.
 

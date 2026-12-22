@@ -30,6 +30,7 @@ from openstategraph.abc.tool_notes import (
     record_notes,
 )
 from openstategraph.units import unit_discipline
+from openstategraph.executed_statements import statements_for_grader
 from openstategraph.run_summary import (
     evidence_for_grader,
     every_tool_call_failed,
@@ -225,6 +226,7 @@ def _grader(self: "NodeRuntime", node_id: str, node: dict[str, Any], plan: Compi
             self._run_context_section(),
             notes_for_grader(seen, unsent_values=_values_never_sent(state, seen)),
             evidence_for_grader(summarise_run(state.get("tool_use"), upstream)),
+            statements_for_grader(state.get("tool_use"), upstream),
         )
         grader = grader_for(
             _wired_skill(state, skills, self.static_sources),

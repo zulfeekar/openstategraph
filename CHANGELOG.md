@@ -9,6 +9,13 @@
   after the grader: such an answer goes back to the analyst, and if it still has
   an unsupported figure it is published marked as unverified. A copy of the
   example you made earlier does not change.
+- **A grader could reject a correct figure as implausible.** It was shown the
+  answer but not what the query returned, so it judged the number from memory.
+  It now sees up to three query results of each step wired straight into it
+  (not of a mounted workflow). **Behaviour change:** those rows go to the grader's
+  model. If that is a different provider from the agent's, it now receives
+  data it did not before. A step placed between the two, such as a redaction
+  policy, still keeps the rows back.
 - **A deep agent could fail on its first file step.** When the model called two
   file tools at once on a server's first run, each made its own temporary store
   and the step ended with *"Path … outside root directory"*.
