@@ -1,15 +1,15 @@
 {
-  "wheel": "openstategraph-0.4.1-py3-none-any.whl",
-  "version": "0.4.1",
-  "measured": "2026-11-17",
-  "total_bytes": 4953442,
-  "browser_bytes": 2740380,
-  "browser_share_percent": 55,
+  "wheel": "openstategraph-0.5.0-py3-none-any.whl",
+  "version": "0.5.0",
+  "measured": "2026-12-22",
+  "total_bytes": 5001998,
+  "browser_bytes": 2791615,
+  "browser_share_percent": 56,
   "groups": {
     "editor": {
       "label": "the built canvas",
-      "files": 108,
-      "bytes": 1637895
+      "files": 86,
+      "bytes": 1689130
     },
     "mermaid": {
       "label": "vendored Mermaid, for /chat's flow view",
@@ -24,7 +24,7 @@
     "python": {
       "label": "our own Python",
       "files": 245,
-      "bytes": 1498530
+      "bytes": 1501294
     },
     "examples": {
       "label": "the shipped gallery",
@@ -34,12 +34,12 @@
     "metadata": {
       "label": "wheel metadata",
       "files": 5,
-      "bytes": 26475
+      "bytes": 25331
     },
     "other": {
       "label": "the rest of the package data",
       "files": 27,
-      "bytes": 67091
+      "bytes": 67184
     }
   }
 }
