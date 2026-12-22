@@ -96,8 +96,9 @@ describe('seedDemoWorkflow', () => {
     // serializer skips unknown types with a warning rather than an error.
     // Thirteen until `every-workflow-green/44` added `guard-web`, which is
     // also the first `guard.check` any shipped document has drawn — so this
-    // number moving is the assertion that the editor can read one.
-    expect(workbench.model.nodes()).toHaveLength(14);
+    // number moving is the assertion that the editor can read one. Fifteen
+    // since `guard-figures` joined the data branch.
+    expect(workbench.model.nodes()).toHaveLength(15);
     expect(workbench.model.name).toBe('Chinook Assistant');
   });
 

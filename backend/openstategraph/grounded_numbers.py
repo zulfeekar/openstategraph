@@ -203,6 +203,15 @@ def retrieved_evidence(state: Mapping[str, Any], model_authored: Iterable[str]) 
     return "\n".join(parts)
 
 
+#: The numbers that are SQL syntax when an answer quotes its query: a row cap
+#: and `ROUND`'s precision. Only these, and only in upper case, so everything
+#: else in a quoted block is still read — a result pasted under the query, a
+#: figure in a comment.
+_SQL_SYNTAX_NUMBER = re.compile(
+    r"\b(?:LIMIT|OFFSET|TOP)\s+\d+\b|(?<=,)\s*\d(?=\s*\)\s*(?:AS\b|,|$|\n|FROM\b))"
+)
+
+
 def check_numbers_in_prose(
     candidate: str, state: Mapping[str, Any], model_authored: Iterable[str]
 ) -> str:
@@ -215,7 +224,8 @@ def check_numbers_in_prose(
     `launch-readiness/143`'s sentence-shape rule does not reach it.
     """
     evidence = retrieved_evidence(state, model_authored)
-    unsupported = ungrounded_numbers(candidate, evidence, str(state.get("question") or ""))
+    prose = _SQL_SYNTAX_NUMBER.sub(" ", candidate)
+    unsupported = ungrounded_numbers(prose, evidence, str(state.get("question") or ""))
     if not unsupported:
         return ""
     return (

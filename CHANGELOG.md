@@ -1,6 +1,17 @@
 # Changelog
 
 ## 0.5.0 — unreleased
+### Fixed
+
+- **The Chinook example could publish a figure it never queried.** The analyst
+  sometimes skipped the SQL tool and stated a revenue figure from memory, and
+  the grader passed it. A `guard.check` running `numbers_in_prose` now stands
+  after the grader: such an answer goes back to the analyst, and if it still has
+  an unsupported figure it is published marked as unverified. A copy of the
+  example you made earlier does not change.
+- **`numbers_in_prose` no longer reads numbers inside a ```` ```sql ```` block.**
+  A quoted `LIMIT 10` was reported as an unsupported figure.
+
 ### Breaking changes and behaviour changes
 No Python name, CLI flag, HTTP route or `workflow.json` field was removed.
 These are the changes that can make an existing project behave differently.

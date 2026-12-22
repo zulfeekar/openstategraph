@@ -47,11 +47,13 @@ CHINOOK_TOOL_NAMES = {
     "chinook_execute_sql",
 }
 
+#: No figure in it: these tests are about the grader's two edges, and the model
+#: here never queries, so a figure would be refused by `guard-figures`.
 SQL_ANSWER = (
     "SQL: SELECT g.Name, SUM(il.UnitPrice * il.Quantity) AS revenue "
     "FROM InvoiceLine il JOIN Track t ON il.TrackId = t.TrackId "
     "JOIN Genre g ON t.GenreId = g.GenreId GROUP BY g.Name ORDER BY revenue DESC LIMIT 1\n"
-    "Rock earns the most revenue: 826.65."
+    "Rock earns the most revenue."
 )
 
 #: Sends the scripted model's classification down the `data_query` branch.

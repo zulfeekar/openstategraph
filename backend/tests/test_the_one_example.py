@@ -182,14 +182,17 @@ class TestTheRouterIsTheDiagram:
 class TestNoNodeIsUnexplainable:
     """ "Every node must earn its place" as an executable ceiling."""
 
-    def test_the_visible_example_is_fourteen_nodes(self) -> None:
+    def test_the_visible_example_is_fifteen_nodes(self) -> None:
         """Thirteen until `every-workflow-green/44`.
 
         The fourteenth is `guard-web`, and it earns its place the way this
         class asks: without it the document tripped its own grounding finding
         on `load_workflow` alone, because `agent-web`'s two open-world tools
-        reached `out1` with nothing between them. It is also the only shipped
-        demonstration of `guard.check` there is.
+        reached `out1` with nothing between them. It was the first shipped
+        demonstration of `guard.check`.
+
+        The fifteenth is `guard-figures`: the analyst sometimes answered with a
+        figure it had never queried, and the model grader passed it.
         """
         doc = document(ASSISTANT)
         assert sorted(n["id"] for n in doc["nodes"]) == [
@@ -197,6 +200,7 @@ class TestNoNodeIsUnexplainable:
             "agent-sql",
             "agent-web",
             "grader-sql",
+            "guard-figures",
             "guard-web",
             "in1",
             "out1",
@@ -249,7 +253,11 @@ class TestTheAnalystIsTheRetryLoop:
 
     def test_the_grader_passes_forward_and_revises_backward(self) -> None:
         plan = WorkflowCompiler().plan(document(ASSISTANT))
-        assert plan.conditional["grader-sql"] == {"pass": "out1", "revise": "agent-sql"}
+        assert plan.conditional["grader-sql"] == {
+            "pass": "guard-figures",
+            "revise": "agent-sql",
+        }
+        assert plan.conditional["guard-figures"] == {"pass": "out1", "revise": "agent-sql"}
 
     def test_the_loop_is_bounded(self) -> None:
         grader = next(n for n in document(ASSISTANT)["nodes"] if n["type"] == "route.grader")
