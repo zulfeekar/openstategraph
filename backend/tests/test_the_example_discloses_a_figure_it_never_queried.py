@@ -61,7 +61,7 @@ def _model(figure: str, *, queries: bool) -> RespondingModel:
     return model
 
 
-def _ask(tmp_path: Path, model: RespondingModel) -> Any:
+def _ask(tmp_path: Path, model: RespondingModel, state: dict[str, Any] | None = None) -> Any:
     package = tmp_path / "chinook-assistant"
     shutil.copytree(PACKAGE, package)
     document = package / "workflow.json"
@@ -70,7 +70,11 @@ def _ask(tmp_path: Path, model: RespondingModel) -> Any:
         node.get("data", {}).pop("model", None)
     document.write_text(json.dumps(saved))
     with load_workflow(package, model=model) as workflow:
-        return workflow.ask(QUESTION)
+        answer = workflow.ask(QUESTION, thread_id="t")
+        if state is not None:
+            config = {"configurable": {"thread_id": "t"}}
+            state.update(workflow.graph.get_state(config).values)
+        return answer
 
 
 def test_the_notice_under_test_is_a_real_sentence() -> None:
@@ -121,3 +125,13 @@ class TestAQuotedQueryIsNotAClaim:
     def test_a_figure_beside_the_query_is_still_refused(self, smuggled: str) -> None:
         reason = check_numbers_in_prose(smuggled, self.STATE, ())
         assert "2,294.89" in reason or "2294" in reason
+
+
+def test_a_passing_check_does_not_report_itself_as_a_rejection(tmp_path: Path) -> None:
+    """`check` on a verdict means "this check refused it" — every surface
+    prints "rejected without a model call" from its presence alone."""
+    state: dict[str, Any] = {}
+    _ask(tmp_path, _model("826.65", queries=True), state)
+    verdicts = state["verdicts"]["guard-figures"]
+    assert verdicts["verdict"] == "pass"
+    assert not verdicts.get("check")

@@ -389,7 +389,9 @@ def _guard_check(self: "NodeRuntime", node_id: str, node: dict[str, Any], plan: 
                 node_id: {
                     "verdict": "pass" if passed else "revise",
                     "reason": reason,
-                    "check": check_name,
+                    # Named only when it refused: every surface reads its presence
+                    # as "rejected without a model call".
+                    "check": "" if passed else check_name,
                 }
             },
         }
