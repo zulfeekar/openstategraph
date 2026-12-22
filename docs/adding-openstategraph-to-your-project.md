@@ -52,9 +52,9 @@ deleted because the same shape catches anyone installing a rehearsal build —
 [Releasing](releasing.md) carries that command now, and it is the only place
 that should.
 
-**Nothing to pin, either.** `0.3.0` is the first final release this project
-has cut, so an unpinned install resolves it — pip only excludes pre-releases
-from an unpinned requirement, and there is no longer one to exclude. Name a
+**Nothing to pin, either.** `0.3.0` was the first final release this project
+cut, and an unpinned install resolves the newest final release — pip only
+excludes pre-releases from an unpinned requirement. Name a
 version only if you want an older one held in place; this repository holds
 every documented pin against
 [`backend/pyproject.toml`](../backend/pyproject.toml).
@@ -129,8 +129,8 @@ warning — it lets a package on *either* index satisfy a requirement, which is
 exactly the shadowing risk a second index carries. One index carries no such
 risk, which is the real argument for not naming one.
 
-**Nothing to pin, either.** `0.3.0` is the first final release this project
-has cut, so an unpinned install resolves it. Name a version only if you want
+**Nothing to pin, either.** An unpinned install resolves the newest final
+release. Name a version only if you want
 an older one held in place.
 
 If the command installs and your shell still cannot find it, `~/.local/bin` is
@@ -186,6 +186,13 @@ created ./
   openstategraph.yaml     workflows_dir: workflows
   .gitignore              .env, .openstategraph/
   workflows/starter/      the smallest workflow that runs
+  AGENTS.md               how to build here, for your coding agent
+  .claude/skills/         kanban-patrol, openstategraph, ticket-forge — created
+  .agents/skills/         kanban-patrol, openstategraph, ticket-forge — created
+  .mcp.json               created — your agent can reach this project's MCP server
+  .vscode/mcp.json        created — your agent can reach this project's MCP server
+  .cursor/mcp.json        created — your agent can reach this project's MCP server
+  .codex/config.toml      created — your agent can reach this project's MCP server
 ```
 
 > **On a build older than `0.3.0rc18`, that refuses.** A non-empty
@@ -205,7 +212,8 @@ created ./
 > somebody else owns. Run `init` before you make any workflow of your own and
 > you will not meet that one.
 
-Three things now exist beside your app:
+`AGENTS.md`, the skills and the four agent config files are for a coding agent;
+[the CLI reference](cli.md#init) explains them. These three are the project itself:
 
 | | |
 | --- | --- |
@@ -277,6 +285,9 @@ openstategraph run workflows/echo "hello"
 VALID
 
 Topology: 3 graph nodes · entry ['in1'] · exits ['out1']
+Routes: none
+Tool bindings: none
+Fan-out: none
 
 # Echo
 
@@ -448,7 +459,7 @@ That is deliberate noise, not a bug — the alternative is a `thread_id` that
 silently forgets across a deploy. One extra ends it:
 
 ```bash
-pip install "openstategraph[ollama,sqlite]"          # once published
+pip install "openstategraph[ollama,sqlite]"          # the newest final release
 ```
 
 The file lands under the workflows root, in `.openstategraph/`, which the

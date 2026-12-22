@@ -144,7 +144,7 @@ class TestAProviderThatEnumeratesWhichModelsTakeIt:
         assert resolved is not None and warning is not None
 
     def test_the_openai_model_that_takes_it_receives_it_either_way(self) -> None:
-        """`gpt-5` gets the parameter under both readings of the dataset.
+        """`gpt-5.4` gets the parameter under both readings of the dataset.
 
         Under `langchain-openai` 1.1.6 it publishes no tiers, the integration
         enumerates for nobody, and the annotation answers. Under 1.6.0 it
@@ -152,12 +152,28 @@ class TestAProviderThatEnumeratesWhichModelsTakeIt:
         is on its own list. Two different code paths, one correct outcome, and
         this is the half that would break if the fix to the other half were a
         blanket refusal.
+
+        This read `gpt-5` until 1.8.11, which dropped that model from the
+        dataset altogether. See the next test for what that costs.
         """
         openai = pytest.importorskip("langchain_openai")
-        model = openai.ChatOpenAI(model="gpt-5", api_key="placeholder")
+        model = openai.ChatOpenAI(model="gpt-5.4", api_key="placeholder")
         resolved, warning = apply_reasoning_effort(model, "high")
         assert warning is None
         assert resolved.reasoning_effort == "high"
+
+    def test_a_model_the_openai_dataset_retired_warns_rather_than_sends(self) -> None:
+        """`gpt-5` has no profile from `langchain-openai` 1.8.11 on.
+
+        1.6.0 through 1.8.10 published tiers for it, so an upgrade alone turns
+        a sent effort into a warning. It is the same chosen direction as an
+        unlisted Anthropic model above: a sentence, not a failed run.
+        """
+        openai = pytest.importorskip("langchain_openai")
+        model = openai.ChatOpenAI(model="gpt-5", api_key="placeholder")
+        _, warning = apply_reasoning_effort(model, "high")
+        sent = effort_support(model).model_levels is not None or not enumerates_effort_levels(model)
+        assert (warning is None) is sent
 
     def test_an_enumerating_integration_gates_and_a_silent_one_does_not(self) -> None:
         """The rule itself, asserted against whatever is installed.

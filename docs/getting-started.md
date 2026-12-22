@@ -29,7 +29,7 @@ Two people arrive here, and they want different things:
 | **Node** | 20 or newer (developed against 22) |
 | **Python** | 3.11 or newer (developed against 3.12 / 3.13) |
 | **Docker** | only for `./start` (the production stack). `./start dev` needs no Docker. |
-| **A local model runtime** | **not needed.** The backend defaults to Ollama *cloud*, which needs `OLLAMA_API_KEY`. |
+| **A local model runtime** | **not needed.** One provider key is enough. `ollama:` means Ollama *cloud*, which needs `OLLAMA_API_KEY`. |
 
 One provider credential is required before anything calls a model:
 `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `OLLAMA_API_KEY` (or `OLLAMA_HOST`, if
@@ -160,7 +160,7 @@ first-hour confusion.
 | --- | --- | --- |
 | Where the call is made | your browser | the Python process |
 | Credentials | entered in the editor's credentials dialog, kept in this browser's `localStorage` | environment variables on the backend process |
-| Default model | none — `WORKFLOW_DEFAULT_MODEL` is the empty string, and `Mock · Offline` is selectable rather than default | Ollama **cloud** |
+| Default model | none — `WORKFLOW_DEFAULT_MODEL` is the empty string, and `Mock · Offline` is selectable rather than default | the `default_model:` in `openstategraph.yaml` if there is one, else the first provider that is installed and configured: Anthropic, OpenAI, Ollama, then Azure OpenAI. `openstategraph providers` prints which one that is |
 
 **Backend environment.** Nothing is required to start the backend, and a
 workflow that calls no model runs with none of this set — a credential is
@@ -183,8 +183,8 @@ model needs one provider's credentials. Copy `.env.example` to
 | `AZURE_OPENAI_DEPLOYMENT` | optional: the deployment to address, if your endpoint needs one named |
 | `OPENSTATEGRAPH_LOG_LEVEL` | `DEBUG` / `INFO` / `WARNING` / `ERROR` (default `INFO`) |
 
-**Azure OpenAI needs four variables, and three of them are settings rather
-than credentials.** `AzureChatOpenAI` cannot be constructed without an
+**Azure OpenAI reads four variables, and three of them are settings rather
+than credentials.** The deployment is the optional one. `AzureChatOpenAI` cannot be constructed without an
 endpoint and an api-version, so this provider reports itself *configured* only
 when they are present, and `openstategraph providers` says `needs a setting`
 and names the missing variable when they are not. The three settings are
@@ -292,9 +292,10 @@ preference: `claude-haiku-4-5` reasons, publishes no tiers, and answers
 kill the run rather than tune it.
 
 The refusal is an inference from published data, and it is known to be
-occasionally wrong in the safe direction: `langchain-openai` names tiers for
-its `gpt-5` family and not for `o3` or `o4-mini`, which do take the parameter,
-so those are refused with a warning. A refused setting costs one sentence in
+occasionally wrong in the safe direction: `langchain-openai` 1.8.11
+names tiers for `gpt-5.1` and the later `gpt-5.x` models, and not for `gpt-5`,
+`o3` or `o4-mini`, which do take the parameter, so those are refused with a
+warning. A refused setting costs one sentence in
 the run's warnings; a rejected one costs the run. The warning says which it is,
 and says the reading is an inference rather than the provider's own word.
 

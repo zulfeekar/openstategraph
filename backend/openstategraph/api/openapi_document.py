@@ -34,6 +34,7 @@ streams and the vocabulary lives in prose (`docs/api.md`), which is also what
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -43,6 +44,9 @@ from typing import Any
 #: it serves the same document live at `/openapi.json`. Nothing at runtime
 #: reads this path; the generator script and the drift test do.
 ARTIFACT_PATH = Path(__file__).resolve().parents[3] / "docs" / "openapi.json"
+
+#: Where this checkout's version is written.
+PYPROJECT = ARTIFACT_PATH.parents[1] / "backend" / "pyproject.toml"
 
 #: Named in the failure message, because "the artifact is stale" without the
 #: command is a comment asking a human to remember.
@@ -70,7 +74,13 @@ def openapi_document() -> dict[str, Any]:
     from openstategraph.api.main import create_app
 
     with TemporaryDirectory() as scratch:
-        return dict(create_app(workflows_root=scratch).openapi())
+        document = dict(create_app(workflows_root=scratch).openapi())
+    # The app reports the installed distribution, which in a checkout can lag
+    # a version bump until the next install. The committed file follows the
+    # source of that number instead.
+    project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
+    document["info"] = {**document["info"], "version": project["version"]}
+    return document
 
 
 def serialise(document: dict[str, Any]) -> str:

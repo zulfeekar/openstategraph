@@ -24,8 +24,10 @@ about how a real model behaves with a slot, and the document says so.
 from __future__ import annotations
 
 import os
+import tomllib
 from importlib import metadata
 from importlib import util as import_util
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -35,43 +37,120 @@ from packaging.version import Version
 
 deepagents_graph = pytest.importorskip("deepagents.graph")
 
-MEASURED_AGAINST = "0.7.5"
-"""The release every executed claim in the decision record was read from."""
+MEASURED_FROM = "0.7.5"
+"""The oldest release every executed claim here has been run against."""
 
-INVENTORY_ASSUMED_THROUGH = "0.8"
-"""The first release the inventory stops claiming to describe."""
+MEASURED_BELOW = "0.7.55"
+"""The first release nobody here has run. `[deep]` in `pyproject.toml` stops at
+the same number, and `test_the_extra_admits_exactly_what_was_measured` holds
+the two together."""
 
 
 def inventory_covers(version: str) -> bool:
-    """Whether `docs/decisions/deep-agent-slots.md` still speaks for `version`.
+    """Whether the facts in this file were measured on `version`.
 
-    A range rather than the equality this used to be, and the argument is
-    `organisms-first-class/88`. Equality failed on 0.7.8 — a release whose
-    diff against 0.7.5 touches `backends/` and three middleware modules and
-    leaves `graph.py`, `middleware/skills.py`, `middleware/memory.py` and
-    `middleware/subagents.py` byte-identical, so every sentence of the record
-    was still true and the only thing that had changed was the string. An
-    assertion that fires on every upstream patch teaches the reader to bump it,
-    which is the one move that turns this file into decoration.
-
-    A floor alone would be worse than nothing: it would let 0.8 through in
-    silence, and the record's five findings are all about how one function
-    assembles a stack. So: at least the release it was measured on, and below
-    the next minor, where a harness this opinionated redesigns.
-
-    The floor matters in its own right — a *downgrade* below 0.7.5 is a machine
-    whose library predates the measurement, and the record does not speak for
-    that either.
-
-    This is a range on the *version*, not the pin. The pin is every other test
-    in this file: the stack is spied out of `create_agent`, the gaps are run,
-    and `test_the_offered_slots_are_the_whole_signature` fails on a slot added
-    inside the tolerated range — the exact drift equality was catching only by
-    accident.
+    This used to run to `0.8`, on the argument that a patch line does not
+    redesign a harness. It did: between 0.7.13 and 0.7.54 the assembled stack
+    changed five times and `read_file` changed shape once. So the bound is the
+    measured one, and moving it means running this file, not reading a diff.
     """
-    return Version(MEASURED_AGAINST) <= Version(version) < Version(
-        INVENTORY_ASSUMED_THROUGH
-    )
+    return Version(MEASURED_FROM) <= Version(version) < Version(MEASURED_BELOW)
+
+
+#: What `create_deep_agent` assembles, each keyed by the release it holds
+#: *from*. Every 0.7.5-0.7.54 release was run on 2026-12-21; these are the ones
+#: where the stack moved.
+BARE_STACKS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "0.7.5",
+        (
+            "FilesystemMiddleware",
+            "SubAgentMiddleware",
+            "SummarizationMiddleware",
+            "PatchToolCallsMiddleware",
+            "AnthropicPromptCachingMiddleware",
+        ),
+    ),
+    (
+        "0.7.19",
+        (
+            "FilesystemMiddleware",
+            "SubAgentMiddleware",
+            "SummarizationMiddleware",
+            "PatchToolCallsMiddleware",
+            "AnthropicPromptCachingMiddleware",
+            "UnsupportedContentMiddleware",
+        ),
+    ),
+    (
+        "0.7.27",
+        (
+            "FilesystemMiddleware",
+            "SubAgentMiddleware",
+            "_ParentNotifierMiddleware",
+            "SummarizationMiddleware",
+            "PatchToolCallsMiddleware",
+            "AnthropicPromptCachingMiddleware",
+            "UnsupportedContentMiddleware",
+        ),
+    ),
+    (
+        "0.7.33",
+        (
+            "FilesystemMiddleware",
+            "SubAgentMiddleware",
+            "_ParentNotifierMiddleware",
+            "SummarizationMiddleware",
+            "PatchToolCallsMiddleware",
+            "AnthropicPromptCachingMiddleware",
+            "UnsupportedContentMiddleware",
+            "ModelRefusalMiddleware",
+        ),
+    ),
+    (
+        "0.7.50",
+        (
+            "FilesystemMiddleware",
+            "SubAgentMiddleware",
+            "_ParentNotifierMiddleware",
+            "SummarizationMiddleware",
+            "PatchToolCallsMiddleware",
+            "AnthropicPromptCachingMiddleware",
+            "OpenAIPromptCachingMiddleware",
+            "UnsupportedContentMiddleware",
+            "ModelRefusalMiddleware",
+        ),
+    ),
+)
+
+SKILLS_MOVED_IN = "0.7.22"
+"""Skills went from the first slot to just before prompt caching here, so that
+skill tool disclosure sees the summarized conversation. The documented order
+says the same: /oss/python/deepagents/customization, "Full stack", item 8."""
+
+
+def _installed() -> Version:
+    return Version(metadata.version("deepagents"))
+
+
+def _installed_bare_stack() -> list[str]:
+    """The newest measured stack this installation is at or past."""
+    stack = [names for since, names in BARE_STACKS if Version(since) <= _installed()][-1]
+    # Appended only when `langchain-openai` ships the class (read in
+    # `middleware/_prompt_caching.py`), so an older or absent one drops it.
+    if import_util.find_spec("langchain_openai.middleware.prompt_caching") is None:
+        stack = tuple(n for n in stack if n != "OpenAIPromptCachingMiddleware")
+    return list(stack)
+
+
+def _installed_full_stack() -> list[str]:
+    """The bare stack with the slots `skills=`, `memory=`, `interrupt_on=` add."""
+    stack = _installed_bare_stack()
+    caching = stack.index("AnthropicPromptCachingMiddleware")
+    after_caching = max(i for i, n in enumerate(stack) if "PromptCaching" in n) + 1
+    stack[after_caching:after_caching] = ["MemoryMiddleware", "HumanInTheLoopMiddleware"]
+    stack.insert(caching if _installed() >= Version(SKILLS_MOVED_IN) else 0, "SkillsMiddleware")
+    return stack
 
 
 class _Fake(GenericFakeChatModel):
@@ -118,30 +197,22 @@ class TestTheInstalledPackage:
     def test_the_installed_version_is_one_this_inventory_speaks_for(self) -> None:
         installed = metadata.version("deepagents")
         assert inventory_covers(installed), (
-            f"deepagents {installed} is outside {MEASURED_AGAINST}.."
-            f"<{INVENTORY_ASSUMED_THROUGH}; re-measure "
+            f"deepagents {installed} is outside {MEASURED_FROM}.."
+            f"<{MEASURED_BELOW}; re-measure "
             "docs/decisions/deep-agent-slots.md before widening this."
         )
 
-    def test_the_range_rejects_what_would_make_the_record_false(self) -> None:
-        assert not inventory_covers("0.8.0")
-        assert not inventory_covers("1.0.0")
+    def test_the_range_rejects_what_nobody_ran(self) -> None:
         assert not inventory_covers("0.7.4")
-
-    def test_the_range_tolerates_the_patch_line_it_was_widened_for(self) -> None:
-        """0.7.6 offloads summarization history to a per-invocation session id;
-        0.7.7 batches `ContextHubBackend` mutations and makes bare glob
-        patterns recursive; 0.7.8 gives `FilesystemMiddleware` an `AgentState`
-        schema when no backend in the tree stores files in state. Read, not
-        executed — this machine has 0.7.5 and installs nothing. None of the
-        three touches the assembly, and the last one leaves the *default*
-        `StateBackend` on `FilesystemState`, which is what §"the workspace that
-        does exist" measures.
-        """
         assert inventory_covers("0.7.5")
-        assert inventory_covers("0.7.6")
-        assert inventory_covers("0.7.7")
-        assert inventory_covers("0.7.8")
+        assert inventory_covers("0.7.54")
+        assert not inventory_covers("0.7.55")
+        assert not inventory_covers("1.0.0")
+
+    def test_the_extra_admits_exactly_what_was_measured(self) -> None:
+        pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+        extras = tomllib.loads(pyproject.read_text())["project"]["optional-dependencies"]
+        assert f"deepagents>={MEASURED_FROM},<{MEASURED_BELOW}" in extras["deep"]
 
     def test_the_offered_slots_are_the_whole_signature(self) -> None:
         """The drift the version equality was catching by accident, caught on
@@ -191,39 +262,24 @@ class TestTheInstalledPackage:
 
 class TestTheStackAsBuilt:
     def test_bare_stack(self) -> None:
-        assert _assembled() == [
-            "FilesystemMiddleware",
-            "SubAgentMiddleware",
-            "SummarizationMiddleware",
-            "PatchToolCallsMiddleware",
-            "AnthropicPromptCachingMiddleware",
-        ]
+        assert _assembled() == _installed_bare_stack()
 
     def test_full_stack_in_order(self, tmp_path: Any) -> None:
         assert _assembled(
             skills=[str(tmp_path)],
             memory=[str(tmp_path / "AGENTS.md")],
             interrupt_on={"write_file": True},
-        ) == [
-            "SkillsMiddleware",
-            "FilesystemMiddleware",
-            "SubAgentMiddleware",
-            "SummarizationMiddleware",
-            "PatchToolCallsMiddleware",
-            "AnthropicPromptCachingMiddleware",
-            "MemoryMiddleware",
-            "HumanInTheLoopMiddleware",
-        ]
+        ) == _installed_full_stack()
 
-    def test_only_anthropic_prompt_caching_is_registered(self) -> None:
-        """The docs say the Bedrock and Fireworks caching middleware are
-        "always registered". They are appended only when their package
-        imports, and neither is installed here.
+    def test_prompt_caching_is_registered_per_installed_provider(self) -> None:
+        """Bedrock and Fireworks caching are appended only when their package
+        imports, and neither is installed here. OpenAI's joined in 0.7.50, on
+        the same terms.
         """
         assert import_util.find_spec("langchain_aws") is None
         assert import_util.find_spec("langchain_fireworks") is None
         caching = [n for n in _assembled() if "PromptCaching" in n]
-        assert caching == ["AnthropicPromptCachingMiddleware"]
+        assert caching == [n for n in _installed_bare_stack() if "PromptCaching" in n]
 
     def test_a_name_collision_replaces_the_library_instance_in_place(self) -> None:
         """Which is how our compiler's summarization reaches a deep agent —
@@ -249,8 +305,9 @@ class TestTheStackAsBuilt:
         finally:
             deepagents_graph.create_agent = original
 
-        assert [m.name for m in captured].index("SummarizationMiddleware") == 2
-        assert captured[2] is mine
+        # In place means the stack is otherwise the library's own, slot for slot.
+        assert [m.name for m in captured] == _installed_bare_stack()
+        assert captured[_installed_bare_stack().index("SummarizationMiddleware")] is mine
 
 
 class TestWhatStateBackendCannotDo:

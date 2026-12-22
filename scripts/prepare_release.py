@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Turn the working tree into a release candidate commit. Two edits, no more.
+"""Turn the working tree into a release candidate commit.
 
-    scripts/prepare_release.py 0.3.0
+    scripts/prepare_release.py 0.3.0 [--artifacts]
 
     1. `backend/pyproject.toml`  version = "0.3.0"
     2. `CHANGELOG.md`            `## 0.3.0 — unreleased` -> `## 0.3.0 — <today>`
     3. the documented pins       the README version badge, and every
                                  `openstategraph[...]==X` a reader is told to
                                  paste, rewritten to the version being shipped
+    4. with `--artifacts`        the landing page, the measured wheel size and
+                                 `docs/openapi.json`, which all state the version
 
 Step 3 is derivation, not decoration (stable-beta-public/33). The badge read
 `0.3.0 unreleased` for the whole of the 0.3.0 candidate train, and the root
@@ -142,10 +144,45 @@ def bump_editor_version(version: str) -> None:
     path.write_text(updated, encoding="utf-8")
     print(f"    package.json {core.group(1)}")
 
+    # The lock repeats the number twice, at its top and for the root package.
+    # Both come before any dependency's.
+    lock = ROOT / "package-lock.json"
+    text = lock.read_text(encoding="utf-8")
+    updated, count = _re.subn(
+        r'("version":\s*")[^"]+(")', rf"\g<1>{core.group(1)}\g<2>", text, count=2
+    )
+    if count != 2:
+        raise SystemExit("package-lock.json has no version fields to bump")
+    lock.write_text(updated, encoding="utf-8")
+    print(f"    package-lock.json {core.group(1)}")
+
+
+def artifact_commands(version: str) -> list[list[str]]:
+    """What rebuilds every committed file that states the version, in order.
+
+    The site pages ship inside the wheel, so they are written before it is
+    built, and the wheel is built before it is measured.
+    """
+    python = sys.executable
+    wheel = f"backend/dist/openstategraph-{version}-py3-none-any.whl"
+    return [
+        [python, "scripts/build_site.py", "--write"],
+        ["npm", "run", "build"],
+        [python, "-m", "build", "backend", "--wheel"],
+        [python, "scripts/measure_wheel_footprint.py", wheel, "--write"],
+        [python, "scripts/generate_openapi.py"],
+    ]
+
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", help="the version to release, e.g. 0.3.0")
+    parser.add_argument(
+        "--artifacts",
+        action="store_true",
+        help="also rebuild and re-measure what states the version "
+        "(needs node_modules, the `build` package and backend[all,dev])",
+    )
     parser.add_argument("--date", default=_dt.date.today().isoformat())
     args = parser.parse_args(argv)
 
@@ -190,9 +227,18 @@ def main(argv: list[str]) -> int:
     dated = subprocess.run([*changelog, args.version, "--set-date", args.date])
     if dated.returncode:
         return dated.returncode
+    commands = artifact_commands(args.version)
+    if args.artifacts:
+        for command in commands:
+            print(f"==> {' '.join(command)}", flush=True)
+            failed = subprocess.run(command, cwd=ROOT).returncode
+            if failed:
+                return failed
+    else:
+        print("\nThese files state the version too, and CI checks them. Run:")
+        for command in commands:
+            print(f"    {' '.join(['python3', *command[1:]] if command[0] == sys.executable else command)}")
     print(
-        "\nThen `python3 scripts/build_site.py --write` — the landing page's\n"
-        "install block is the README's, and CI checks that it still is.\n"
         "\nReview the diff, then commit it as:\n"
         f"    chore: release v{args.version}"
     )

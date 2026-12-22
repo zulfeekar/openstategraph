@@ -52,7 +52,8 @@ def _overfull(document: dict[str, Any], root: Path | None = None) -> list[str]:
 
 class TestTheTryProjectsOwnDocument:
     @pytest.fixture(scope="class")
-    def document(self) -> dict[str, Any]:
+    @classmethod
+    def document(cls) -> dict[str, Any]:
         return _document(FIXTURE_ROOT / "warehouse-analyst" / "workflow.json")
 
     def test_fifteen_edges_into_a_one_slot_input_is_a_finding(

@@ -106,7 +106,8 @@ class TestTheDependencyStaysOutOfTheContract:
     """
 
     @pytest.fixture(scope="class")
-    def app_routes(self) -> list[APIRoute]:
+    @classmethod
+    def app_routes(cls) -> list[APIRoute]:
         return api_routes(create_app())
 
     def test_no_route_asks_a_client_for_the_services(

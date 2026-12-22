@@ -7,7 +7,9 @@
 #        -> testpypi    upload
 #        -> rehearsal   install openstategraph==0.3.0 FROM TestPyPI into an
 #                       empty venv outside any checkout, and drive it
-#        -> [ HUMAN ]   the `pypi` environment's required reviewer
+#        -> [ gate ]    the `pypi` environment. It waits for a person only if a
+#                       required reviewer is set, and today none is, so
+#                       merging the Release PR publishes
 #        -> pypi        upload — the irreversible step, and the only one
 #        -> release     the GitHub Release, notes lifted from CHANGELOG.md
 #
@@ -32,10 +34,8 @@
 #   TEST_PYPI_API_TOKEN  test.pypi.org token — the rehearsal cannot run without it
 #   PYPI_API_TOKEN       pypi.org token, project-scoped once the project exists
 # Preferred successor, still not adopted: PyPI Trusted Publishing (OIDC), which
-# deletes both. It cannot be configured until the project exists on PyPI under a
-# real repository. The repository half arrived on 2026-08-15 — this comment said
-# "no git remote yet" until 2026-08-16 — so the one remaining blocker is the
-# first PyPI upload, which this workflow's own `pypi` job has never performed.
+# deletes both. Nothing blocks it any more: the project is on PyPI, and this
+# workflow published 0.4.0 and 0.4.1.
 name: Release
 
 on:
@@ -209,7 +209,7 @@ jobs:
           OSG_EXTRA_INDEX_URL: https://test.pypi.org/simple/
           OSG_PIP_PRE: ${{ needs.detect.outputs.prerelease == 'true' && '1' || '0' }}
         run: scripts/clean_install_proof.sh
-      - name: Summary for the approver
+      - name: Summary of the rehearsal
         env:
           VERSION: ${{ needs.detect.outputs.version }}
         run: |
@@ -220,7 +220,7 @@ jobs:
             echo "venv outside any checkout, then CLI \`--version\`/\`validate\`/\`graph\`"
             echo "and \`load_workflow\` with fastapi, deepagents and mcp absent."
             echo
-            echo "Try it yourself before approving:"
+            echo "Try it yourself:"
             echo
             echo '```bash'
             echo "pip install --index-url https://pypi.org/simple \\"
@@ -229,12 +229,14 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # THE HUMAN GATE. `environment: pypi` must be configured in repository
-  # settings with a **required reviewer**; this job then waits for a click.
-  # It is on this job and no other because publishing to PyPI is the only step
-  # in the train that cannot be undone — a version number, once used, is burned
-  # even if the file is yanked. What the reviewer should check is written in
-  # docs/releasing.md and summarised in the environment's own description.
+  # WHERE A HUMAN GATE GOES. This job waits for a click only if the `pypi`
+  # environment has a **required reviewer** in repository settings. It has none
+  # (checked 2026-12-21), so today this job starts as soon as the rehearsal
+  # passes and the last human decision is merging the Release PR.
+  # The environment is on this job and no other because publishing to PyPI is
+  # the only step in the train that cannot be undone — a version number, once
+  # used, is burned even if the file is yanked. How to add the reviewer, and
+  # what they should check, is in docs/releasing.md.
   pypi:
     needs: [detect, rehearsal]
     if: needs.detect.outputs.prerelease == 'false'

@@ -94,7 +94,7 @@ class ValidateArgs(BaseModel):
     document: str | dict[str, Any] = Field(
         description="The complete workflow document — either the JSON object "
         "itself or the same thing as a JSON string: "
-        '{"version": 2, "name": ..., "nodes": [...], "edges": [...]}.'
+        '{"version": 3, "name": ..., "nodes": [...], "edges": [...]}.'
     )
 
 

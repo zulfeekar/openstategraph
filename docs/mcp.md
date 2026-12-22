@@ -224,7 +224,7 @@ The gist of what comes back:
     "explanation": "NOT every edge is a graph edge. An edge landing on a `tool` or `skill` port is a BINDING …"
   },
   "document_shape": {
-    "version": 2, "name": "…",
+    "version": 3, "name": "…",
     "settings": { "model": "optional; …", "recursionLimit": "optional; the step budget — how many supersteps one run may spend … Omit to inherit 50 …" },
     "nodes": [], "edges": []
   },
@@ -233,7 +233,7 @@ The gist of what comes back:
     "Some node must flow toward the end, or the graph has no exit.",
     "Call compile_workflow after every revision. A document you have not compiled is a guess.",
     "Do not put Infinity or NaN anywhere: this document is JSON.",
-    "A node's `data` keys are exactly its `fields` list above — check that list before setting any key. compile_workflow does not currently reject an unrecognised or missing required key by itself; guessing produces a document that may still validate while the node silently lacks what it needs to run."
+    "A node's `data` keys are exactly its `fields` list above — check that list before setting any key. compile_workflow refuses a key the type does not declare, naming the node and the key. It cannot check a type with no `fields` list here, such as a package's own tool."
   ]
 }
 ```
@@ -311,7 +311,7 @@ wires the SQL tool into the agent's `tools` bus rather than into control flow:
       "type": "agent.llm",
       "title": "Orders analyst",
       "data": {
-        "instruction": "Answer questions about the orders database. Inspect the schema before writing SQL, and quote the numbers you queried."
+        "systemPrompt": "Answer questions about the orders database. Inspect the schema before writing SQL, and quote the numbers you queried."
       },
       "position": { "x": 480, "y": 120 }
     },
@@ -401,7 +401,7 @@ rather than declaring victory.
   "name": "Orders Q&A",
   "savedAt": "2026-08-10T07:30:17.224390+00:00",
   "published": false,
-  "document": { "version": 2, "name": "Orders Q&A", "nodes": [], "edges": [] }
+  "document": { "version": 3, "name": "Orders Q&A", "nodes": [], "edges": [] }
 }
 ```
 
@@ -538,7 +538,7 @@ test_id, reason, commit)`, `kanban_show_card(task_id)`,
 area, blocked_by, agent_model, agent_effort, actor)`,
 `kanban_triage(board)` — the MCP half of
 `kanban-patrol/19`'s card lifecycle, beside a CLI door (`openstategraph kanban
-file|attend|stage|answer|show|release`) for an agent that is not MCP-attached
+file|attend|stage|answer|show|release|triage|where`) for an agent that is not MCP-attached
 to this project's server. Both wrap the identical function; there is no second
 implementation of the claim or ordering logic to drift out of sync with this
 one.
@@ -596,8 +596,8 @@ Resolved column.
 
 `kanban-patrol/17`+`21`+`33`: `stage` is evidence-gated. `red` needs `test_id`
 and `reason`; `green` needs `test_id` and it must match the one recorded at
-`red`; `finished` needs red and green already recorded and `test_id` is
-optional there, but a supplied one is refused, row unchanged, when it
+`red`; `finished` needs `commit`, with red and green already recorded, and
+`test_id` is optional there, but a supplied one is refused, row unchanged, when it
 disagrees with the recorded id — a missing or mismatched piece returns the
 same structured `{"ok": false, "reason": "..."}` a skipped stage already
 does, never a fresh claim accepted without proof.
@@ -785,10 +785,12 @@ half that rots.
   blank answer. Continue it with `/api/runs/resume` or the editor.
 - **A run over MCP is bound to a workflow, but not to a person.** The four
   identity keys a run carries are `thread_id`, `workflow_slug`, `user_email`
-  and `session_id`. This transport supplies the first two — the thread is
+  and `session_id`. This transport supplies the first two itself — the thread is
   minted per call, and `workflow_slug` is the slug you named, which is what
   scopes that package's durable memory and stamps the provenance of an
-  app-scope deposit. It supplies neither of the last two, on purpose: an MCP
+  app-scope deposit. `session_id` is empty unless the caller passes one: the
+  tool takes it so that an agent working a board card can mark its runs
+  `card:<task_id>`. `user_email` is never supplied, on purpose: an MCP
   client is a model, not a person, there is no principal resolver on this
   transport, and the HTTP API refuses a client-supplied `user_email` for the
   same reason. So **user-scoped memory does not bind over MCP** — `save_memory`
@@ -800,7 +802,8 @@ half that rots.
   deployer's model budget. There *is* a record: every MCP run opens a turn in
   the run journal (`mcp_server.py`'s `run_turn`) and lands a row in
   `state_dir()/runs.sqlite`, readable with `openstategraph runs list` — but
-  `user_email` and `session_id` are empty on this door (§7), so it is a log
+  `user_email` is empty on this door, and so is `session_id` unless the caller
+  passed one, so it is a log
   with no attribution to a person, which is a different thing from an audit
   log.
 - **Discovered `tool.*`/`function.*` node types are not enumerable.** They are

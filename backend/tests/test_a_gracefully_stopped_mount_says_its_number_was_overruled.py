@@ -129,7 +129,8 @@ class TestTheOverruledRequestIsReported:
     """The defect: a graceful stop under a ceiling the child did not choose."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run(tmp_path_factory.mktemp("greedy"), GREEDY)
 
     def test_the_silence_is_over(self, result: Any) -> None:
@@ -200,7 +201,8 @@ class TestOnePackageIsOneSentence:
     """Mounted three times, saved once, said once."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         root = tmp_path_factory.mktemp("thrice")
         _loop_package(root, "thrice-child", GREEDY)
         parent = _multi_mounter(root, "thrice-parent", "thrice-child", 3)
@@ -221,7 +223,8 @@ class TestThreeLevelsDeep:
     """The prefixing seam that has lost a key three times."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         root = tmp_path_factory.mktemp("deep")
         _loop_package(root, "deep62-grandchild", GREEDY)
         _mounter(root, "deep62-mid", "deep62-grandchild")

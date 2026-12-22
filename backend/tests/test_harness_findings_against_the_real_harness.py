@@ -2,7 +2,7 @@
 
 `tests/test_tool_findings.py` pins the *readers* against captured strings.
 This file pins the **capture** — it drives the installed
-`deepagents==0.7.5`'s own `FilesystemMiddleware` tools against a real
+`deepagents`' own `FilesystemMiddleware` tools against a real
 `FilesystemBackend` and feeds their actual results through
 `summarise_tool_result`.
 
@@ -16,7 +16,8 @@ That distinction is the whole point of the ticket's "Watch for":
 A guessed shape resolves to nothing, produces no line, and is
 indistinguishable from a tool with nothing to report — so a fixture that has
 drifted from the library would leave the panel silent again with this
-project's own suite green. This file is what fails on that day.
+project's own suite green. This file is what fails on that day — and did, on
+0.7.14, whose `read_file` swapped the line-number gutter for a status header.
 
 The backend is the same one `abc/deep_tier_offload.py` builds
 (`virtual_mode=True`), so what is exercised here is the surface a
@@ -51,6 +52,9 @@ def harness(tmp_path: Path) -> Any:
     (tmp_path / "sub" / "b.txt").write_text("alpha\n" * 10)
     (tmp_path / "long.txt").write_text("".join(f"line {i}\n" for i in range(250)))
     (tmp_path / "empty.txt").write_text("")
+    (tmp_path / "big").mkdir()
+    (tmp_path / "big" / "huge.txt").write_text("l\n" * 1500)
+    (tmp_path / "big" / "wall.txt").write_text("x" * 300_000)
     # What `launch-readiness/102` writes and the agent reads back: one line.
     (tmp_path / "offload" / "mcp_list_lenses" / "call_eeR8.txt").write_text(
         json.dumps({"ok": True, "data": {"lenses": [{"lens_id": f"l{i}"} for i in range(15)]}})
@@ -78,9 +82,22 @@ class TestTheFindingIsReadOffTheInstalledHarness:
         assert harness("read_file", file_path="/a.txt") == "Read 3 lines."
 
     def test_a_long_read_says_it_is_a_window_onto_a_longer_file(self, harness: Any) -> None:
-        # `deepagents`' own `DEFAULT_READ_LIMIT` is 100. Whether that is the
-        # whole file is exactly what `144` asked the line to carry.
-        assert harness("read_file", file_path="/long.txt") == "Read 100 of 250 lines in the file."
+        # Whether that is the whole file is exactly what `144` asked the line
+        # to carry. The window is asked for rather than left to the library's
+        # default, which moved from 100 lines to 1000 in 0.7.44.
+        assert (
+            harness("read_file", file_path="/long.txt", limit=100)
+            == "Read 100 of 250 lines in the file."
+        )
+
+    def test_a_file_past_the_default_window_is_never_called_whole(self, harness: Any) -> None:
+        line = harness("read_file", file_path="/big/huge.txt")
+        assert line is not None and line.endswith("of 1500 lines in the file.")
+
+    def test_a_line_too_long_to_return_says_so(self, harness: Any) -> None:
+        line = harness("read_file", file_path="/big/wall.txt")
+        assert line is not None and line.startswith("Read the first ")
+        assert line.endswith("characters of one very long line.")
 
     def test_an_offloaded_payload_read_back_is_measured_in_characters(self, harness: Any) -> None:
         line = harness("read_file", file_path="/offload/mcp_list_lenses/call_eeR8.txt")
@@ -94,10 +111,10 @@ class TestTheFindingIsReadOffTheInstalledHarness:
         assert harness("read_file", file_path="/nope.txt") == "That did not work."
 
     def test_a_listing_counts_what_the_folder_holds(self, harness: Any) -> None:
-        assert harness("ls", path="/") == "Found 5 files and folders."
+        assert harness("ls", path="/") == "Found 6 files and folders."
 
     def test_a_glob_counts_its_matches(self, harness: Any) -> None:
-        assert harness("glob", pattern="**/*.txt") == "Found 5 matching files."
+        assert harness("glob", pattern="**/*.txt") == "Found 7 matching files."
         assert harness("glob", pattern="**/*.nope") == "No matching files."
 
     def test_each_grep_output_mode_is_counted_by_what_it_carries(self, harness: Any) -> None:

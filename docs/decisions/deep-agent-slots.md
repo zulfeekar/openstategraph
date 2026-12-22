@@ -1,7 +1,28 @@
 # What a deep agent can actually offer
 
+> **Current state, 2026-12-21.** The rest of this page is the record of what was
+> measured on `deepagents` 0.7.5. These points have moved since.
+>
+> - **The supported range is `deepagents>=0.7.5,<0.7.55`.** Every release in it
+>   was run against `backend/tests/test_deep_agent_slot_facts.py`. The bound is
+>   the measured one: the `<0.8` range argued for below was wrong, because the
+>   assembled stack changed five times inside the 0.7 line.
+> - **The stack is longer.** 0.7.19 added `UnsupportedContentMiddleware`, 0.7.27
+>   `_ParentNotifierMiddleware`, 0.7.33 `ModelRefusalMiddleware` and 0.7.50
+>   `OpenAIPromptCachingMiddleware` (only with a `langchain-openai` that ships
+>   it). 0.7.22 moved the slot `skills=` fills from first to just before prompt
+>   caching. `BARE_STACKS` in that test is the list per release.
+> - **A model refusal is an error.** `ModelRefusalMiddleware` raises
+>   `ModelRefusalError`, so under `ask()` the node fails instead of returning an
+>   empty answer. A streamed OpenAI refusal does not raise it.
+> - **Skills do reach a deep agent.** The compiler passes its own
+>   `SkillsMiddleware` through `middleware=`, on a backend it controls
+>   (`backend/openstategraph/abc/deep_tier_offload.py`). It does not use
+>   `skills=`, so the move in 0.7.22 does not change our prompt's order.
+> - **`read_file` returns 1000 lines by default**, where 0.7.13 returned 100.
+
 **Status: measured, 2026-08-22, against `deepagents 0.7.5` as installed.**
-**Believed to hold for the whole `0.7.x` line through `0.7.8` — see
+**Believed at the time to hold through `0.7.8` — see
 "Which release this speaks for" immediately below, which is the one section of
 this document written from reading rather than from running.**
 **Amended 2026-08-22 by `organisms-first-class/84`**, which built §3, and again

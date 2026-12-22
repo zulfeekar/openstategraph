@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 import tempfile
+import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -577,6 +578,11 @@ _ROOTS: dict[tuple[str, str], Path] = {}
 #: written.
 _TOUCHED: dict[tuple[str, str], float] = {}
 
+#: A model may call two file tools in one turn and `ToolNode` runs them on
+#: threads. Unlocked, each first call made its own directory and the step
+#: failed with a path "outside root directory".
+_STORE_LOCK = threading.Lock()
+
 
 def _scope_key() -> str:
     """The conversation this call belongs to, or `""` off the graph.
@@ -636,24 +642,25 @@ def _disclosure_root(package_dir: Any, *, project_skills: bool = False) -> Path:
     absent from the second conversation's store would leave every path in the
     disclosure prompt dangling, which is the same defect pointed backwards.
     """
-    package_key = str(package_dir or "")
-    key = (package_key, _scope_key())
-    root = _ROOTS.get(key)
-    now = time.monotonic()
-    if root is None or not root.is_dir():
-        _sweep(now)
-        digest = hashlib.sha256(key[1].encode("utf-8")).hexdigest()[:12]
-        root = _package_base(package_key) / (digest if key[1] else "no-thread")
-        root.mkdir(parents=True, exist_ok=True)
-        # Resolved, because `FilesystemBackend` compares a resolved path
-        # against its root and `/var` is a symlink to `/private/var` on
-        # macOS — an unresolved root refuses every path under itself.
-        root = root.resolve()
-        _ROOTS[key] = root
-        if project_skills:
-            _project_skills(package_dir, root)
-    _TOUCHED[key] = now
-    return root
+    with _STORE_LOCK:
+        package_key = str(package_dir or "")
+        key = (package_key, _scope_key())
+        root = _ROOTS.get(key)
+        now = time.monotonic()
+        if root is None or not root.is_dir():
+            _sweep(now)
+            digest = hashlib.sha256(key[1].encode("utf-8")).hexdigest()[:12]
+            root = _package_base(package_key) / (digest if key[1] else "no-thread")
+            root.mkdir(parents=True, exist_ok=True)
+            # Resolved, because `FilesystemBackend` compares a resolved path
+            # against its root and `/var` is a symlink to `/private/var` on
+            # macOS — an unresolved root refuses every path under itself.
+            root = root.resolve()
+            _ROOTS[key] = root
+            if project_skills:
+                _project_skills(package_dir, root)
+        _TOUCHED[key] = now
+        return root
 
 
 class ThreadScopedBackend(FilesystemBackend):

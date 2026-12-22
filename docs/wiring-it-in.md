@@ -69,7 +69,7 @@ step budget from the document, meters the run, and folds the compile findings
 together with the run's own health. That is the ceremony §3 has to reproduce by
 hand, which is the honest cost of streaming today.
 
-Everything about `RunResult` — all seven attributes, the `.warnings` /
+Everything about `RunResult` — its attributes, the `.warnings` /
 `.failures` split, `.failed_nodes` — is in
 [adoption.md, *What `.ask()` gives you back*](adoption.md#what-ask-gives-you-back).
 It is not repeated here.
@@ -200,7 +200,7 @@ whichever door a run came through.
 
 | Key | What it scopes | Set it by, hosting our server | Set it by, embedding |
 | --- | --- | --- | --- |
-| `thread_id` | the **checkpointer** — conversation continuity, and what a `human.approval` resume addresses | `threadId` on the run request | `ask(thread_id=…)`, or `configurable` |
+| `thread_id` | the **checkpointer** — conversation continuity, and what a `human.approval` resume addresses | `thread_id` on the run request (the frames send it back as `threadId`) | `ask(thread_id=…)`, or `configurable` |
 | `user_email` | **long-term user memory**, namespace `("memories", <email>)` | **you may not send it** — the server determines it, and a request that carries it is a 422 | `ask(user_email=…)`, or `configurable`. Here *you are* the server |
 | `session_id` | thread listing and filtering. **No runtime behaviour** | `session_id` in the run body. The editor's own client mints one per **browser tab** and sends it on every run, so hosting our server needs no wiring | `ask(session_id=…)`, or `configurable` |
 | `workflow_slug` | **workflow memory**, namespace `("workflow-memory", <slug>)`, and the provenance stamp on an app-scope deposit | sent with the run | **needs no argument** — `ask()` takes it from the package, and the §3 loop takes it from `workflow.slug` |

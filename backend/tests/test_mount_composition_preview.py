@@ -199,7 +199,8 @@ class TestTwoMountsOfOneNameAtTwoLevels:
     """
 
     @pytest.fixture(scope="class")
-    def drawn(self, repeated_ids: Path) -> str:
+    @classmethod
+    def drawn(cls, repeated_ids: Path) -> str:
         from openstategraph import load_workflow
 
         with load_workflow(repeated_ids) as workflow:

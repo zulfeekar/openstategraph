@@ -13,8 +13,9 @@ argument's ratio inverted — the editor had been 93% of the download and is now
 under two thirds.
 
 An honest hedge is not a fix. So the numbers come from here now: this script
-reads a built wheel, writes `docs/wheel-footprint.json`, and renders the block
-the documentation carries between its `wheel-footprint` markers.
+reads a built wheel, and `--write` puts the result in the three places that
+state it: `docs/wheel-footprint.json`, the block between the `wheel-footprint`
+markers in `docs/what-is-this.md`, and the figures in `README.md`.
 `backend/tests/test_the_wheel_argument_is_regenerable.py` fails when the
 documentation and that file disagree, and when the file stops describing the
 version in `backend/pyproject.toml`.
@@ -33,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -41,6 +43,19 @@ from typing import Any
 REPO = Path(__file__).resolve().parents[1]
 DIST = REPO / "backend" / "dist"
 FOOTPRINT = REPO / "docs" / "wheel-footprint.json"
+PAGE = REPO / "docs" / "what-is-this.md"
+README = REPO / "README.md"
+
+BLOCK = re.compile(
+    r"(<!-- wheel-footprint:begin.*?-->\n```\n).*?(\n```\n<!-- wheel-footprint:end -->)",
+    re.DOTALL,
+)
+
+#: The README's sentence. Whitespace is kept, so its line breaks survive.
+README_FIGURES = re.compile(
+    r"\d+(\s+files,\s+)[\d.]+(\s+MB\s+of\s+a\s+)[\d.]+(\s+MB\s+wheel,\s+and\s+the"
+    r"\s+browser\s+payload\s+with\s+Mermaid\s+is\s+)\d+%"
+)
 
 #: `(key, label, predicate)`. Order is the order the rendered table reads in,
 #: and every file in the wheel lands in exactly one group — the totals are a
@@ -114,6 +129,37 @@ def render(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def restate_block(page: str, data: dict[str, Any]) -> str:
+    text, count = BLOCK.subn(lambda m: m.group(1) + render(data) + m.group(2), page)
+    if count != 1:
+        raise SystemExit(f"{PAGE.name} has {count} wheel-footprint blocks, expected 1")
+    return text
+
+
+def restate_readme(readme: str, data: dict[str, Any]) -> str:
+    editor = data["groups"]["editor"]
+    text, count = README_FIGURES.subn(
+        lambda m: (
+            f"{editor['files']}{m.group(1)}{editor['bytes'] / 1_000_000:.1f}{m.group(2)}"
+            f"{data['total_bytes'] / 1_000_000:.2f}{m.group(3)}{data['browser_share_percent']}%"
+        ),
+        readme,
+    )
+    if count != 1:
+        raise SystemExit(f"{README.name} states the wheel's size {count} times, expected 1")
+    return text
+
+
+def write(data: dict[str, Any]) -> None:
+    """Both pages are composed before anything is written, so a page that lost
+    its marker cannot leave the three disagreeing."""
+    page = restate_block(PAGE.read_text(encoding="utf-8"), data)
+    readme = restate_readme(README.read_text(encoding="utf-8"), data)
+    FOOTPRINT.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    PAGE.write_text(page, encoding="utf-8")
+    README.write_text(readme, encoding="utf-8")
+
+
 def newest_wheel() -> Path:
     wheels = sorted(DIST.glob("openstategraph-*.whl"), key=lambda p: p.stat().st_mtime)
     if not wheels:
@@ -127,7 +173,7 @@ def newest_wheel() -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wheel", nargs="?", type=Path, help="defaults to the newest in backend/dist/")
-    parser.add_argument("--write", action="store_true", help=f"update {FOOTPRINT.name}")
+    parser.add_argument("--write", action="store_true", help="update the JSON and both pages that quote it")
     parser.add_argument("--json", action="store_true", help="print the measurement, not the block")
     args = parser.parse_args()
 
@@ -135,7 +181,7 @@ def main() -> None:
     print(json.dumps(data, indent=2) if args.json else render(data))
 
     if args.write:
-        FOOTPRINT.write_text(json.dumps(data, indent=2) + "\n")
+        write(data)
 
 
 if __name__ == "__main__":

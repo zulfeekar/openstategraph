@@ -28,6 +28,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from openstategraph.compile.node_runtime import NodeRuntime, RunState
 from openstategraph.compile.workflow_compiler import WorkflowCompiler
 
@@ -313,8 +315,8 @@ class TestTheStreamedTextIsNotTheGuardsToReach:
     out of the agent while it is still typing, and the outbound guard runs
     afterwards — so the settled surfaces are covered and the live one is not.
     LangChain draws the same line and answers the second half with
-    `PIIMiddleware(apply_to_output=True)`, whose stream transformer sits
-    *inside* the agent. That is middleware on the agent base, not a node.
+    `PIIMiddleware(apply_to_output=True)`, *inside* the agent. That is
+    middleware on the agent base, not a node.
     """
 
     def test_the_agent_streamed_the_true_value_before_the_guard_ran(self) -> None:
@@ -325,6 +327,37 @@ class TestTheStreamedTextIsNotTheGuardsToReach:
             for name in chunk
         ]
         assert order.index("agent1") < order.index("guard_out")
+
+    @pytest.mark.library_contract
+    def test_langchains_own_answer_trades_the_token_stream_for_the_redaction(self) -> None:
+        """Since langchain 1.7.0, documented at
+        /oss/python/langchain/middleware/built-in#pii-detection. Before it, the
+        raw tokens went out and only the state was redacted.
+        """
+        from importlib.metadata import version
+
+        from langchain.agents import create_agent
+        from langchain.agents.middleware import PIIMiddleware
+        from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+        from langchain_core.messages import AIMessage
+        from packaging.version import Version
+
+        def streamed(*middleware: PIIMiddleware) -> list[str]:
+            model = GenericFakeChatModel(messages=iter([AIMessage(f"Her address is {EMAIL}.")]))
+            agent = create_agent(model, middleware=list(middleware))
+            stream = agent.stream(
+                {"messages": [{"role": "user", "content": "who"}]}, stream_mode="messages"
+            )
+            return [message.text for message, _ in stream if message.text]
+
+        plain = streamed()
+        assert len(plain) > 1 and EMAIL in "".join(plain)
+
+        guarded = streamed(PIIMiddleware("email", apply_to_output=True))
+        if Version(version("langchain")) >= Version("1.7.0"):
+            assert guarded == ["Her address is [REDACTED_EMAIL]."]
+        else:
+            assert EMAIL in "".join(guarded)
 
 
 def test_the_runtime_state_declares_the_key() -> None:

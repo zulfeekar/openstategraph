@@ -72,15 +72,16 @@ describe the workflow. The server's presence is enough.
    VALID verdict, and four red diagnostics on the canvas nobody had looked at
    (`osg-agent-experience/81`).
 
-## The four files `init` writes for your agent
+## The files `init` writes for your agent
 
 The skill is one directory installed into both `.claude/skills/` and
 `.agents/skills/`, so whichever convention your agent follows, it finds it.
 
 | File | What reads it |
 | --- | --- |
-| `SKILL.md` | the entry sheet — the twelve steps above, in order |
+| `SKILL.md` | the entry sheet — thirteen steps, in order |
 | `references/interview.md` | the long form of the interview |
+| `references/shapes.md` | which shape fits, and what each one costs |
 | `references/build-loop.md` | the long form of the build loop |
 | `references/subagents.md` | when a card may be handed to a helper |
 | `references/environments.md` | fresh folder, existing project, existing LangGraph |

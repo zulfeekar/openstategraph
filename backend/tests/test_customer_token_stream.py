@@ -133,7 +133,8 @@ class TestWhatACustomerWatches:
     """The ticket, string by string."""
 
     @pytest.fixture(scope="class")
-    def streamed(self) -> str:
+    @classmethod
+    def streamed(cls) -> str:
         return _streamed_text(_replay(Audience.CUSTOMER))
 
     def test_no_router_branch_name_reaches_the_customer(self, streamed: str) -> None:
@@ -222,7 +223,8 @@ class TestADeveloperStillSeesEverything:
     """
 
     @pytest.fixture(scope="class")
-    def streamed(self) -> str:
+    @classmethod
+    def streamed(cls) -> str:
         return _streamed_text(_replay(Audience.DEVELOPER))
 
     def test_the_developer_sees_the_branch_the_router_chose(self, streamed: str) -> None:

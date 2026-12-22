@@ -18,7 +18,7 @@ deliberately; mixing them is where confusion starts.
 | Your workflow lives in | `workflows/<slug>/` **in your fork** | your own repo | your own repo |
 | Who authors the graph | you, on the canvas | you, once, anywhere | your own LLM client |
 | Upgrading | `git merge upstream` | bump the runtime you vendored | restart the server |
-| Maturity | mature | **a built wheel + a CLI; the PyPI upload is pending** | works, no auth layer |
+| Maturity | mature | **a wheel on PyPI + a CLI** | works, no auth layer |
 
 > **One honest framing before any of them.** OpenStateGraph is a *compiler*,
 > not a runtime. Whatever route you take, the thing you end up owning is a
@@ -32,10 +32,8 @@ this page was written then. Today the backend is a distribution: one wheel, a
 four-dependency core, a set of named extras, `py.typed`, and an `openstategraph`
 console script — verified by a CI job that installs it into an empty virtualenv
 outside the checkout and runs a workflow there. Mode (b) is a first-class path;
-and the **PyPI** upload has happened: `0.3.0`, this project's first final
-release, is on PyPI — published by hand, because the release train's own
-`pypi` job has never run (`releasing.md` says why). What is still outstanding
-is that job itself firing on a release, not a final version existing.
+and final releases are on **PyPI**. `0.3.0`, the first one, was uploaded by
+hand. Since `0.4.0` the release train publishes them ([Releasing](releasing.md)).
 
 ---
 
@@ -53,9 +51,9 @@ openstategraph serve --open
 ```
 
 > **No index flags, and nothing to pin.** It installs from PyPI — until
-> `0.3.0rc18` it could not, and this note said so. `0.3.0` is the first final
-> release this project has cut, so the plain unpinned line resolves; name a
-> version only if you want an older one held in place. Building the same
+> `0.3.0rc18` it could not, and this note said so. The plain unpinned line
+> resolves to the newest final release; name a version only
+> if you want an older one held in place. Building the same
 > artifact from a checkout is still the path for changes that have not
 > shipped: the recipe is in
 > [Be honest about the install](#be-honest-about-the-install) below.
@@ -86,33 +84,33 @@ Inside it is **the workflows root**, `workflows/`, which holds
 surface asks the same resolver). The project is what you name; `workflows` is
 plural because it holds many.
 
-`init` writes three things and prints a fourth:
+`init` writes these, and prints one more thing:
 
 | | |
 | --- | --- |
 | `openstategraph.yaml` | commented, no secrets, `workflows_dir:` set. Found by walking **up** from wherever you run a command to the git root — so it still applies from inside `workflows/starter/`. `pyproject.toml [tool.openstategraph]` carries the same keys if you would rather not add a file; a project with both gets the dedicated file. |
 | `.gitignore` | `.env` first, because the next thing you make is a `.env`. |
 | `workflows/starter/` | the smallest workflow that runs, pinning no model. `--empty` skips it. |
+| `AGENTS.md` | how to build here, for your coding agent. |
+| three skills | under both `.claude/skills/` and `.agents/skills/`. |
+| four agent config files | `.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, one MCP server entry each. |
 | *(printed, never written)* | the `.env` variable names. A generator that emits a credential file is a generator whose output someone commits. |
 
-If the directory already exists, `init` refuses and names both ways forward —
-another name, or `--force`, which waives only the "not empty" precondition and
-still overwrites nothing it did not write. The confirmation is a flag rather
-than a prompt because exit codes are this CLI's API for CI, and a command that
-blocks on stdin hangs a CI job.
+**A directory that already has files in it is fine.** `init` says that it looks
+like an existing project, adds its own files beside yours, and overwrites
+nothing. Two cases are refused, and each refusal prints the command to use
+instead:
 
-**A `workflows/` that was already there is refused too, and `--force` does not
-waive that one.** It cannot: a non-empty directory is already refused, and a
-directory that does not exist cannot contain a `workflows/`, so `--force` is
-the only way to reach the collision at all — a flag that both reaches a check
-and waives it is a check that never runs. What waives it is the marker instead:
-a target carrying an `openstategraph.yaml` is *ours*, and so is its workflows
-root, which is why re-running `init --force` on a project you made stays
-idempotent. A target with no config file is somebody else's, and the refusal
-names an unused root to pass to `--workflows-dir` and the `mv` that frees the
-name. The reason it matters is what happens next rather than what is
-overwritten — nothing is overwritten — the store scans that root for packages,
-so sharing it means reading directories OpenStateGraph did not write.
+- **The directory already holds an `openstategraph.yaml`.** It is already a
+  project, so nothing is written. `--force` runs `init` over it again: files
+  that are there stay as they are, and missing ones are added.
+- **It holds a `workflows/` that OpenStateGraph did not make.** The store scans
+  that directory for packages, so sharing it means reading directories
+  somebody else wrote. `--force` alone does not waive this. Add `--adopt` if
+  those packages are yours, or name another root with `--workflows-dir`.
+
+The confirmation is a flag rather than a prompt because exit codes are this
+CLI's API for CI, and a command that blocks on stdin hangs a CI job.
 
 `OPENSTATEGRAPH_WORKFLOWS_ROOT` points the workflows root elsewhere, and beats
 the file, for the reason it always did: the file is committed and shared, the
@@ -434,11 +432,9 @@ is documentation the compiler does not read, the run answers with every drawn
 node producing its output, and it is the same observation an unwired grader
 already reports one level down.
 
-> **Until the wheel is on PyPI** (see *Be honest about the install*, below),
-> `openstategraph` lands on your `PATH` when you `pip install -e
-> "/path/to/openstategraph/backend[ollama]"`. Without installing at all, every
-> command is also `PYTHONPATH=/path/to/backend python3 -m openstategraph.cli
-> …`.
+> From a checkout, `pip install -e "/path/to/openstategraph/backend[ollama]"`
+> puts the same command on your `PATH`. Without installing at all, every command
+> is also `PYTHONPATH=/path/to/backend python3 -m openstategraph.cli …`.
 
 ### In your own service
 
@@ -1023,7 +1019,7 @@ workflow in-process you need:
 | --- | --- |
 | `langgraph>=1.2.14` | the graph the compiler targets |
 | `langchain>=1.0`, `langchain-core>=1.0` | `create_agent`, messages, tools |
-| `deepagents>=0.7.5,<0.7.14` | only if a node uses the Deep Agents tier. Newer releases change the harness in ways this version does not yet handle |
+| `deepagents>=0.7.5,<0.7.55`, `wcmatch>=11.2` | only if a node uses the Deep Agents tier (`[deep]`). Every `deepagents` release in the range was tested. `wcmatch` is a dependency of it, named for a security fix |
 | `pydantic>=2.9` | tool argument schemas — the single source of truth |
 | one provider package | `langchain-ollama`, `langchain-anthropic` or `langchain-openai` — whichever your `model` names |
 
@@ -1047,9 +1043,10 @@ Final releases are on PyPI, so the plain line works with no index flags:
 pip install "openstategraph[ollama]"
 ```
 
-Releases reach PyPI through the release train. Its **`pypi`** job waits for a
-required reviewer in a GitHub environment, and 0.4.0 was the first final
-release it published. Earlier release candidates were uploaded by hand. See
+Releases reach PyPI through the release train, and 0.4.0 was the first one it
+published. Earlier versions were uploaded by hand. Its **`pypi`** job runs in a
+GitHub environment that has no required reviewer today, so merging the release
+pull request is the last human decision. See
 [Releasing](releasing.md).
 
 To use a change that has not been released yet, install the same artifact from
@@ -1063,7 +1060,7 @@ python3 -m build /path/to/openstategraph/backend
 pip install "$(echo /path/to/openstategraph/backend/dist/openstategraph-*.whl)[ollama]"
 
 # Or editable, from the checkout. The extras are the install story: the core is
-# four packages and you add only what your workflow uses —
+# four dependencies and you add only what your workflow uses —
 # [anthropic] [openai] [ollama] [deep] [sqlite] [server] [mcp] [postgres]
 # [bastion], or [all] — which is everything except [bastion], held out
 # because it is AGPL and that is not a licence to hand someone by default.
@@ -1213,8 +1210,7 @@ draft on the canvas  ──►  Save  ──►  workflow.json (published: false
 - **Trying it, or building workflows as your product** → (a). It is the mode
   everything is tested against.
 - **Workflows are a component of an existing Python service** → (b). Install
-  the wheel (from the checkout until the PyPI upload lands — the artifact is
-  the same one) and use `load_workflow`, the CLI, or `as_tool()` inside an
+  the wheel from PyPI and use `load_workflow`, the CLI, or `as_tool()` inside an
   agent you already have.
 - **Your team already lives inside MCP clients and wants graphs generated from
   a chat** → (c), behind your own reverse proxy.

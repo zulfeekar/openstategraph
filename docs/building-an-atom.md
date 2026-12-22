@@ -10,10 +10,12 @@ atomic-design tier, declared once in
 | --- | --- |
 | `Inputs · atoms` | `input.text`, `input.skill`, `input.markdown` |
 | `Tools · atoms` | every tool node — the built-ins, the platform family, and anything a workflow or a plugin adds |
-| `Output · atoms` | `output.formatted` |
-| `Reasoning & control · molecules` | `agent.llm`, `route.classifier`, `route.grader`, `guard.check`, `guard.policy`, `human.approval`, `orchestrate.supervisor`, `orchestrate.worker`, `function.format_report` |
+| `Output · atoms` | `output.formatted`, `output.static` |
+| `Reasoning & control · molecules` | `agent.llm`, `route.classifier`, `route.grader`, `route.check`, `guard.check`, `guard.policy`, `human.approval`, `orchestrate.supervisor`, `orchestrate.worker`, `function.format_report` |
 | `Memory · molecules` | `memory.segment` — its own section on purpose: a segment decides what is *remembered*, not what happens next, so filing it under `Reasoning & control` would have made that heading false |
 | `Resolution · molecules` | `resolve.vocabulary`, `resolve.source` — its own section for the same reason Memory has one: a resolver looks something up and decides nothing |
+| `Composition · organisms` | `workflow.subgraph` — the only organism *node type* (schema v3 collapsed `team.workflow` into it). The section also carries the shipped **assemblies**, which are drag-out arrangements of several nodes rather than a type: the revision loop and the starter flow |
+| `Annotate · no tier` | `annotate.group`, `annotate.note` — canvas furniture, deliberately tier-less |
 
 A check decided by **code** — a schema conformance rule, a lookup against a
 known set, anything with a deterministic pass/fail — belongs on
@@ -22,8 +24,6 @@ judgement; routing a deterministic check through it means a model relays
 (and can leak) internal detail meant to stay internal, which is exactly how
 this project's own SQL validator ended up surfacing internal check names in
 a user-facing answer before that was fixed.
-| `Composition · organisms` | `workflow.subgraph` — the only organism *node type* (schema v3 collapsed `team.workflow` into it). The section also carries the shipped **assemblies**, which are drag-out arrangements of several nodes rather than a type: the revision loop and the starter flow |
-| `Annotate · no tier` | `group`, `note` — canvas furniture, deliberately tier-less |
 
 Atoms sort first, then molecules, then organisms, with the tier-less `Annotate`
 section after all of them; the test asserts that ordering, so the palette
@@ -277,11 +277,14 @@ story in its module docstring.
 ### A result can say what to do next, and what it swapped for the user's word
 
 `ToolResult.notes` carries what a tool has to say *about* the call, beside the
-result itself. Four kinds — `Correction`, `Substitution`, `SourceChoice` and
-`ToolFailure` — all optional, all empty by default, so a tool that attaches
-nothing behaves exactly as it did before the field existed. The two below are
-the ones a tool author writes by hand; `SourceChoice` is minted by
-`resolve.source` and `ToolFailure` by the platform, when a call is refused.
+result itself. Seven kinds — `Correction`, `Substitution`, `SourceChoice`,
+`DeclaredUnit`, `ToolFailure`, `UncoveredWindow` and `UnverifiedAnswer` — all
+optional, all empty by default, so a tool that attaches nothing behaves exactly
+as it did before the field existed. The two below are the ones a tool author writes by hand. The platform mints the rest:
+`SourceChoice` from `resolve.source`, `DeclaredUnit` from a vocabulary row that
+declares a unit, `ToolFailure` when a call is refused, `UncoveredWindow` from
+the coverage check, and `UnverifiedAnswer` when a guard or grader runs out of
+attempts with an objection still standing.
 
 ```python
 from openstategraph.abc import Correction, Substitution, ToolResult
@@ -826,8 +829,8 @@ all pass. A percentage is exempt, because a share is almost always arithmetic
 over numbers the model was given.
 
 **If your tool's work is genuinely awaitable, write `_aexecute` instead.**
-`_execute` stays the one required method — it is what all 26 bundled tools
-implement, and nothing about it changed — and every tool also has an awaitable
+`_execute` stays the one required method — it is what every bundled tool
+implements, and nothing about it changed — and every tool also has an awaitable
 door it inherits for free:
 
 ```python

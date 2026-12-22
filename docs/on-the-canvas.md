@@ -304,6 +304,10 @@ The grader's `revise` output connects back to the agent's `feedback` input.
 this run it is handed that record, and a candidate whose every tool call failed
 cannot pass on how well it reads — the verdict names the tool and what it
 reported, and an exhausted loop publishes with the answer marked unverified.
+When the step it judges ran queries, it is also shown what they returned (up to
+three per step), so a figure is checked against the rows and not from memory.
+Those rows go to the grader's model; put a step between the two to keep them
+back.
 That is the whole mechanism. There is no Loop node, and there does not need to
 be — a loop is a **cycle in the graph**, not a wrapper around one.
 
@@ -572,7 +576,8 @@ Change them in the package and every mount of it changes.
 
 ### A router that opens more than one desk, and what the record says about it
 
-A router's **Match** field has a *Run every match* setting. Turn it on and the
+A router's **When several branches match** field has a *Run every match, in
+parallel* setting. Turn it on and the
 question can belong to several branches at once: every matching desk runs, in
 parallel, in the same step.
 
@@ -658,7 +663,7 @@ mount has always done:
   working scratch — the answer it gave, its revision budget — is reset at the
   start of every turn, exactly as it is for a saved thread of a workflow run on
   its own.
-- **Nothing, and it keeps no place of its own.** No record is kept at all. An
+- **Nothing at all.** No record is kept at all. An
   approval step inside such a child *does* still stop the run and can still be
   answered — the pause travels up and the workflow you actually ran holds the
   place — but because the child kept nothing, answering it re-runs the mounted

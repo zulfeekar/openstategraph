@@ -71,7 +71,7 @@ The library path shares their resolver, and this package requires
   these package versions have conflicting dependencies.
   The conflict is caused by:
       The user requested langgraph<1
-      openstategraph <version> depends on langgraph<2 and >=1.0
+      openstategraph <version> depends on langgraph<2 and >=1.2.14
   ERROR: ResolutionImpossible
   ```
 

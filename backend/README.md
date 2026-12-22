@@ -18,8 +18,7 @@ none: **this is on PyPI**. The `--index-url` / `--extra-index-url` pair this
 block carried until `0.3.0rc18` was the cost of a TestPyPI-only distribution,
 and that is over.
 
-Nothing to pin — `0.3.0` is the first final release, so an unpinned install
-resolves it. [`../docs/releasing.md`](../docs/releasing.md) is the page that
+Nothing to pin — an unpinned install resolves the newest final release. [`../docs/releasing.md`](../docs/releasing.md) is the page that
 says how a version gets here.
 
 Either way you can install the identical artifact from a checkout —

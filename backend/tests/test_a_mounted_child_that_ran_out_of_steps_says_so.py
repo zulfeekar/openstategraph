@@ -184,7 +184,8 @@ class TestTheChildsExhaustionArrivesInOurWords:
     """The starved child: below the floor, so its own guard cannot save it."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run(tmp_path_factory.mktemp("starved"), _NeverRelents(), STARVED)
 
     def test_no_vendor_copy_reaches_any_surface(self, result: Any) -> None:
@@ -236,7 +237,8 @@ class TestAChildThatStoppedItselfIsHeard:
     and the sentence saying so must cross the mount boundary."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run(tmp_path_factory.mktemp("roomy"), _NeverRelents(), ROOMY)
 
     def test_the_answer_the_child_had_is_published(self, result: Any) -> None:
@@ -264,7 +266,8 @@ class TestASettlingChildPaysNothing:
     """The inverse that would still be green if the guard fired always."""
 
     @pytest.fixture(scope="class")
-    def result(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def result(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         return _run(tmp_path_factory.mktemp("settles"), _RelentsAtOnce(), ROOMY)
 
     def test_the_answer_is_the_childs(self, result: Any) -> None:

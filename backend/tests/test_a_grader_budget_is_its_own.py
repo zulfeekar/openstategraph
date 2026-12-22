@@ -96,7 +96,8 @@ class TestASecondGraderDoesNotInheritTheFirstOnesSpend:
     """
 
     @pytest.fixture(scope="class")
-    def run(self, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    @classmethod
+    def run(cls, tmp_path_factory: pytest.TempPathFactory) -> Any:
         package = _package(
             tmp_path_factory.mktemp("two"),
             "two-stage-double-loop",

@@ -236,6 +236,23 @@
         }
       },
       {
+        "id": "guard-figures",
+        "type": "guard.check",
+        "title": "Queried?",
+        "data": {
+          "check": "numbers_in_prose",
+          "maxAttempts": 2
+        },
+        "position": {
+          "x": 2555,
+          "y": 60
+        },
+        "size": {
+          "width": 280,
+          "height": 395
+        }
+      },
+      {
         "id": "out1",
         "type": "output.formatted",
         "title": "Answer",
@@ -399,8 +416,28 @@
           "portId": "pass"
         },
         "target": {
+          "nodeId": "guard-figures",
+          "portId": "candidate"
+        }
+      },
+      {
+        "source": {
+          "nodeId": "guard-figures",
+          "portId": "pass"
+        },
+        "target": {
           "nodeId": "out1",
           "portId": "result"
+        }
+      },
+      {
+        "source": {
+          "nodeId": "guard-figures",
+          "portId": "revise"
+        },
+        "target": {
+          "nodeId": "agent-sql",
+          "portId": "feedback"
         }
       },
       {

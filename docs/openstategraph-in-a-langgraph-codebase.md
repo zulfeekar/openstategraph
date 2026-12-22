@@ -301,20 +301,19 @@ is the full reference for both folders and the entry-point groups.
 > **One thing to know before your `tools/` imports your application.** Both
 > examples above import `myapp.inventory` — the code the project already had —
 > and that works in-process, because the interpreter that runs your service has
-> the project root on `sys.path`. **The CLI does not.** The same package that
-> loads clean from a script fails under `openstategraph validate`:
+> the project root on `sys.path`. **The installed CLI does not, on its own.** The same package that
+> loads clean from a script fails under `openstategraph validate` when the
+> project root is not declared:
 >
 > ```
-> Tool module stock.py could not be imported (ModuleNotFoundError: No module
-> named 'myapp') — every tool it defines is missing from this run.
+> Tool module stock.py needs the module "myapp", which this interpreter cannot
+> import (ModuleNotFoundError: No module named 'myapp') — …
 > ```
 >
-> The report is honest about the consequence and wrong about the cause: it
-> advises copying the `tools/` folder next to `workflow.json`, which is already
-> where it is. `PYTHONPATH=. openstategraph validate workflows/…` is the fix,
-> and it returns `VALID` with the binding intact. Filed as
-> `launch-readiness/195`; until it closes, put `PYTHONPATH` in front of any
-> CLI invocation over a package whose code imports your own.
+> The fix is `prepend_sys_path:` in `openstategraph.yaml`, and the report names
+> it. `openstategraph init` writes `prepend_sys_path: ["."]` for you, so a
+> project it made validates clean. If your config has no such key, add it, or
+> run `pip install -e .` from your project root.
 
 ---
 
@@ -368,11 +367,11 @@ Hand-written LangGraph is Python, and Python does whatever you type.
 build ships — `compile/port_specs.json` is the generated inventory, and every
 claim below was checked against it rather than remembered:
 
-- **A branch that is not a model call.** Every branching node type in the
-  format — `route.classifier`, `route.grader`, `orchestrate.supervisor`,
-  `orchestrate.worker` — drives a model (`drives_model: true` in
-  `compile/port_specs.json`). `if state["status"] == "paid"` is one line of
-  Python and is not expressible as a drawn route.
+- **A branch on your own state.** Two branching nodes run a package function
+  and call no model: `route.check` takes the branch the function names, and
+  `guard.check` answers `pass` or `revise`. Both see the candidate text, not
+  your channels. `if state["status"] == "paid"` is one line of Python and is not
+  expressible as a drawn route.
 - **A node that reads state.** `function.<name>` is `fn(text) -> str` by
   contract. Anything wanting several channels, or wanting to write one the
   format does not have, is a node you write.
@@ -526,30 +525,13 @@ than exists in it* and then says where both numbers came from — the run record
 and the shipped database's own total. A number without its measurement is a
 claim nobody can check, which means nobody can disagree with it either.
 
-**Where to send it — and the honest answer is that there is no public channel
-today.** Checked on 2026-08-30, anonymously:
+**Where to send it.** The repository is public:
 
 | | |
 | --- | --- |
-| The repository the distribution advertises as its Homepage, Repository, Changelog and Documentation | **404 for anyone who is not a collaborator.** It is a private repository |
-| `SECURITY.md`'s two routes — GitHub private vulnerability reporting, and the maintainer's address on the commits | both need access to that repository |
-| PyPI | the project page exists; the distribution does not |
-
-So *"open an issue"* would be pointing you at a door you cannot reach, and this
-page will not print it. What to do instead, in order:
-
-1. **Write the report anyway, in the shape above**, as a Markdown file. It is
-   the artifact that gets acted on regardless of how it arrives, and writing it
-   is what forces the reproduction and the two values.
-2. **Send it to whoever gave you the distribution.** For a pre-release with no
-   public index, that person exists — it is how you got it.
-3. **If it is a security issue, do not put it in a group chat or a public
-   forum.** `SECURITY.md` explains why an issue is public from the moment it is
-   filed; the same is true of anywhere else convenient. Send it privately to
-   the same person, with the version and the reproduction.
-
-When the repository is public this section gets one line and a link.
-[Releasing](releasing.md) is where that state is tracked.
+| A bug, or a feature request | [open an issue](https://github.com/zulfeekar/openstategraph/issues/new/choose), in the shape above |
+| A refusal: this install has no implementation for something | `openstategraph report <type-id>`. It prints the whole report and sends nothing until you add `--yes`. See [Reporting a platform gap](reporting-a-platform-gap.md) |
+| A security issue | **not a public issue.** Use GitHub's private vulnerability reporting (*Security → Report a vulnerability*). [`SECURITY.md`](../SECURITY.md) explains why |
 
 ---
 

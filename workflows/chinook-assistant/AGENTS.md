@@ -6,7 +6,7 @@ everything else on disk (`concierge`, `workflow-architect`) is `hidden: true`
 infrastructure. The default surface is `editor`, which lists hidden packages
 too — flagged, so a developer sees what is there.
 
-Fourteen nodes, left to right. The rule it was built to: every node must be
+Fifteen nodes, left to right. The rule it was built to: every node must be
 explainable in one line, and a diagram nobody can read has failed regardless
 of what it does.
 
@@ -18,6 +18,7 @@ of what it does.
 | `agent-sql` **Data Analyst** | writes and runs the SQL. Its own prompt field is **empty**: its rules arrive over the wire |
 | `tool-tables` / `tool-schema` / `tool-sql` | list tables → read schema → run one read-only `SELECT` |
 | `grader-sql` **Verified?** | passes the answer on, or sends it back with a reason. Three attempts |
+| `guard-figures` **Queried?** | every figure in the data answer must be one the queries returned; otherwise it goes back to the analyst, and after two attempts it is published marked unverified. Built-in `numbers_in_prose`, no model |
 | `agent-chat` **Front Desk** | the only node that answers without a tool: greetings, honest refusals, general knowledge |
 | `agent-web` **Web Researcher** | the only node allowed to reach the live internet |
 | `t-search` / `t-fetch` | the two tools that let it: search for sources, then read one |
@@ -27,9 +28,9 @@ of what it does.
 ## Five intents, three destinations
 
 ```
-data_query        ─────────────▶  Data Analyst ─▶ Verified? ─pass─▶ Answer
-                                       ▲              │
-                                       └──── revise ──┘
+data_query        ─────────────▶  Data Analyst ─▶ Verified? ─▶ Queried? ─pass─▶ Answer
+                                       ▲              │            │
+                                       └──── revise ──┴────────────┘
 greeting          ──┐
 off_topic         ──┼──────────▶  Front Desk    (one agent, no tools)
 general_knowledge ──┘
@@ -128,6 +129,7 @@ skill (`docs/decisions/skill-layer.md`). What this document chose:
 | `agent-chat` | same | its front-desk persona | — |
 | `agent-web` | same | its search-then-fetch-then-cite order | — |
 | `guard-web` | — | `check: web_answer_cites_its_source`, two attempts | — |
+| `guard-figures` | — | `check: numbers_in_prose`, two attempts | — |
 | `grader-sql` | `BaseGrader.DEFAULT_CRITERIA` | the Chinook-specific criteria, `rulesMode: extend` | — |
 
 The bar this table is written against is the owner's: *"works out of the box
@@ -156,15 +158,16 @@ deliberately not in it: the Front Desk must not be taught SQL.
   lap if the answer states a figure without the URL it came from (two
   attempts max).
 - **Data question** — the router, then one agent loop over three SQL tools,
-  then a grader, and one more agent lap per rejection (three attempts max).
+  then a grader, then a figure check that costs nothing; one more agent lap per
+  rejection (three attempts max for the grader, two for the figure check).
   The retry is the expensive part and it is on the only branch where a wrong
   answer looks exactly like a right one.
 
 ## The package
 
 - `functions/cited_figures.py` — `web_answer_cites_its_source`, the check
-  `guard-web` runs. The only package function here, and the only shipped
-  demonstration of `guard.check` in this repository.
+  `guard-web` runs. The only package function here. `guard-figures` is the
+  other `guard.check`, and needs no function.
 - `tools/` — the Chinook tool family (`tool.chinook-get-all-tables`,
   `tool.chinook-get-schema`, `tool.chinook-execute-sql`), read-only by
   construction.

@@ -8,6 +8,12 @@ The design goal is one sentence: **everything up to the irreversible step is
 automatic and repeatable; the irreversible step waits for a human who has
 already seen it work.**
 
+> **The second half is not in force today.** The `pypi` environment has no
+> required reviewer (checked 2026-12-21), so nothing waits between the
+> rehearsal and PyPI. **Merging the release pull request publishes.** Review it
+> as if it were the publish button, or [add the
+> reviewer](#1-the-pypi-environment--where-the-human-gate-goes) first.
+
 ---
 
 ## The train
@@ -21,10 +27,11 @@ already seen it work.**
                         │
                         ▼
                    PR "chore: release v0.3.0"
-                   two edits: pyproject version + CHANGELOG date
+                   version, CHANGELOG date, documented pins,
+                   measured wheel size, docs/openapi.json
                         │
-                   ┌────┴────┐  merging it is authoring the release,
-                   │  MERGE  │  not approving the publish
+                   ┌────┴────┐  the last human decision, until the
+                   │  MERGE  │  pypi environment has a reviewer
                    └────┬────┘
                         ▼
  main  ──▶  detect  ──▶  tag v0.3.0  ──▶  build  ──▶  TestPyPI   (release.yml)
@@ -38,7 +45,8 @@ already seen it work.**
                    into an empty venv outside any checkout, and drive it
                         │
                    ┌────┴──────────┐
-                   │  HUMAN GATE   │  environment: pypi, required reviewer
+                   │ environment:  │  waits for a person only if a
+                   │     pypi      │  required reviewer is set; none is
                    └────┬──────────┘
                         ▼
                      PyPI  ──▶  GitHub Release (notes from CHANGELOG.md)
@@ -73,17 +81,31 @@ derivation, no reconciliation job.
    the change. Nothing below invents prose.
 2. **Actions ▸ Release PR ▸ Run workflow**, version `0.3.0`. It refuses a
    version that is already tagged, already dated, or has an empty section.
-3. **Review the release PR.** Two edits, no more. Read the rendered notes in
-   the PR body the way a stranger will read them on the PyPI page.
-4. **Merge it.** This starts `release.yml`. Nothing is published yet.
-5. **Wait for the rehearsal.** It ends with a job summary containing the exact
-   `pip install` line it used.
-6. **Approve the `pypi` environment** — see the checklist below.
+   The job builds the editor and the wheel at the new version, writes the
+   measured size and `docs/openapi.json`, and opens the pull request. If the
+   repository forbids that last step, the job still succeeds and its summary
+   has the link to open it yourself.
+3. **Review the release PR.** Every edit is derived: the version, the changelog
+   date, the documented pins, the wheel size and the API snapshot. Read the
+   notes the way a stranger will read them. **Go through the checklist below
+   now**, because nothing asks again.
+4. **Merge it.** This starts `release.yml`, which goes on to PyPI by itself when
+   the rehearsal passes.
+5. **Watch the rehearsal.** To stop a release, cancel the run before the `pypi`
+   job starts.
+6. **Approve the `pypi` environment**, if you have given it a reviewer.
 7. **Done.** The GitHub Release appears with the changelog section as its body
    and the wheel + sdist attached.
 
 To rehearse without releasing, prepare `0.3.0rc1`: the train runs end to end,
-uploads to TestPyPI, rehearses, and stops. No approval is even requested.
+uploads to TestPyPI, rehearses, and stops.
+
+To prepare a release without Actions, run the same script in a checkout that has
+`node_modules`, the `build` package and `backend[all,dev]`, on Python 3.11:
+
+```bash
+python3 scripts/prepare_release.py 0.3.0 --artifacts
+```
 
 ### A release candidate reaches PyPI by hand, and only by hand
 
@@ -209,9 +231,11 @@ must exit 0), `openstategraph validate`'s exit 1 on a mount cycle, a saved
 wire. Each needs either a run that produces a thread or a fixture the proof
 does not yet scaffold — `providers-and-credentials/06`.
 
-### What to check before clicking approve
+### What to check before the publish
 
-The gate exists because a version number, once used on PyPI, is burned — a
+This is a check before the merge today, and before *Approve* once the environment
+has a reviewer. The items about the rehearsal and the tag can only be read after
+the merge, while the run is still going. It exists because a version number, once used on PyPI, is burned — a
 yank hides a file, it does not free the number. So the question at the gate is
 not "is this good?" but **"is this the thing that was tested?"**
 
@@ -235,15 +259,15 @@ not "is this good?" but **"is this the thing that was tested?"**
 
 ## One-time setup, by hand
 
-None of this can be configured from a workflow file. Until it exists, the train
-runs but does not gate.
+None of this can be configured from a workflow file.
 
-### 1. The `pypi` environment — this is the human gate
+### 1. The `pypi` environment — where the human gate goes
 
-Settings ▸ Environments ▸ **New environment** ▸ name it exactly `pypi`.
+**The environment exists and has no protection rule** (checked 2026-12-21). So
+the publish job waits for nobody, and any branch may deploy to it. To make it a
+gate: Settings ▸ Environments ▸ `pypi`.
 
-- **Required reviewers**: the maintainer(s). Without this the environment is a
-  label and the publish job does not wait for anybody.
+- **Required reviewers**: the maintainer(s).
 - **Deployment branches**: `main` only.
 - Description worth pasting in: *"Approving publishes to PyPI. A version number
   cannot be reused. Check the rehearsal job's summary first — docs/releasing.md."*
@@ -262,10 +286,8 @@ upload needs an account-wide token, and it should be replaced immediately
 after.
 
 The successor is **PyPI Trusted Publishing (OIDC)**, which deletes both tokens.
-It cannot be configured before the project exists on PyPI under a real
-repository. The repository half of that is settled — `backend/pyproject.toml`'s
-URLs are real and point at the remote — so the one thing left is the first PyPI
-upload (`decisions/sdk-practice.md` recommendation 6).
+Nothing blocks it now that the project is on PyPI; it has not been set up
+(`decisions/sdk-practice.md` recommendation 6).
 
 ### 3. Branch protection — the required status checks
 
@@ -362,7 +384,7 @@ Re-run the train without re-tagging:
 
 **Actions ▸ Release ▸ Run workflow ▸ `resume: true`.** That skips the tag job
 and the freshness tests, rebuilds, re-uploads to TestPyPI (`--skip-existing`
-makes that a no-op), rehearses again, and stops at the gate as before.
+makes that a no-op), rehearses again, and goes on to the `pypi` job as before.
 
 ### The version is already on PyPI
 
@@ -435,7 +457,7 @@ next version's section too. A correction nobody sees is not a correction.
 
 ### The release PR was merged too early
 
-Before the train reaches the gate, cancel the workflow run
+Before the `pypi` job starts, cancel the workflow run
 (Actions ▸ the run ▸ Cancel), then revert the merge:
 
 ```bash
@@ -445,12 +467,12 @@ git push origin :refs/tags/v0.3.0       # the tag job may already have run
 ```
 
 `concurrency: { group: release, cancel-in-progress: false }` means a second
-train cannot start while the first is alive, including while it waits at the
-gate — so an accidental merge cannot race a deliberate one.
+train cannot start while the first is alive, so an accidental merge cannot race
+a deliberate one.
 
 ### The gate has been waiting for days
 
-Nothing degrades. The run stays pending until approved or cancelled (GitHub
+This can only happen once the environment has a reviewer. Nothing degrades. The run stays pending until approved or cancelled (GitHub
 expires it after 30 days). Rejecting it fails the run cleanly; nothing is
 published, and the tag remains for the next attempt via `resume: true`.
 
@@ -537,28 +559,15 @@ required instead, it needed no branch-protection edit, exactly as predicted.
 
 ## What has run, and what still has not
 
-**Until 2026-08-15 this section said the opposite**, and it was true when
-written: no remote, so nothing above had ever executed. The remote `beta`
-exists now, and the train has run.
+**The whole train works.** `v0.3.0rc1` was the first rehearsal. `0.4.0`
+(2026-09-11) and `0.4.1` (2026-11-17) went through every job, `detect` to
+`github-release`, and are on PyPI. `0.3.0` was uploaded by hand first, so its
+`pypi` job refused to publish it again, as it is meant to.
 
-**The rc1 rehearsal happened and it worked.** `v0.3.0rc1` is tagged on the
-remote, and the run that made it carried `detect → tag → build → testpypi →
-rehearsal` all green, with `pypi` and `github-release` correctly **skipped**
-because a pre-release stops before the irreversible step. That is exactly the
-shape this document prescribes for a first release, and it is no longer a
-prediction.
-
-`ci.yml` and `release.yml` both run on every push to `main`; `triage.yml` has
-run on a pull request. So the gates on this page describe observed behaviour,
-not intent.
-
-Six things have never once succeeded, and they are named rather than implied.
-**No run count is given, and that is deliberate.** Every number this table
-once carried had drifted by the time somebody checked it — `openwiki-update`
-said zero when it had run, `pages.yml` said six and `CLAUDE.md` said four when
-neither was right, and `release-pr.yml`'s two had become three. A count in
-prose has no way to fail (`docs-and-gaps/17`), and it is a `gh run list` away
-for anyone who needs today's:
+The table says what state each remaining workflow is in, checked on 2026-12-21.
+**No run count is given, and that is deliberate.** Every number this table once
+carried had drifted by the time somebody checked it (`docs-and-gaps/17`), and
+today's is a `gh run list` away:
 
 ```bash
 gh run list --repo <owner>/<repo> --workflow pages.yml
@@ -566,12 +575,12 @@ gh run list --repo <owner>/<repo> --workflow pages.yml
 
 | | State |
 | --- | --- |
-| The **`pypi` job** | never run. The human gate has never been clicked, including for `0.3.0` — this project's first final release. Every version has reached PyPI by hand instead (see *A release candidate reaches PyPI by hand*), which is not this job running |
-| **`release-pr.yml`** (*Release PR*) | every run has failed, all at `peter-evans/create-pull-request` — see below. It has never opened a pull request |
-| `openwiki-update.yml` (*OpenWiki update*) | has fired on schedule and failed every time, for want of `secrets.OPENWIKI_API_KEY`, which is not set on the repository — see `CLAUDE.md`'s OpenWiki block for the dated account and a run id |
-| `pages.yml` (*Deploy landing page*) | every run has failed — `HttpError: Not Found` from `actions/configure-pages`. **One owner click turns it green**: Settings ▸ Pages ▸ *Build and deployment* ▸ Source: **GitHub Actions**, which is what `configure-pages` cannot find. There is nothing to fix in the workflow. See [Public repository settings §8](maintainers/public-repository-settings.md) and production-ready ticket 28 |
-| `issues-to-board.yml` (*Issues to board*) | has run, on `issue_comment` events. It fires on `issues` and `issue_comment` (`team-board-and-gap-reports/05`). It needs `secrets.OPENSTATEGRAPH_KANBAN_URL`, **which has been set since 2026-09-07** — this row said it was not until 2026-09-11, and two separate sessions repeated that claim from here rather than running `gh secret list`, which answers it in a second. It installs the **released** `openstategraph[postgres]` from PyPI rather than checking this repository out, so it cannot work at all until a release carrying `openstategraph.github_issue_bridge` is on PyPI |
-| `library-drift.yml` (*library-drift*) | never run. Added 2026-09-11 (`langchain-drift-watch/05`) and scheduled daily. It reads the same `secrets.OPENSTATEGRAPH_KANBAN_URL`, which **is** set. It still **refuses in its first step**, before installing anything, naming the variable, if it ever goes missing. That ordering is the point: `openwiki-update.yml` finds out after doing its work, so in a run list it reads exactly like a job that passes |
+| **`release-pr.yml`** (*Release PR*) | has only ever failed, at creating the pull request — see below. It has been rewritten since and that version has not run in Actions yet; `backend/tests/test_the_release_commit_is_complete.py` runs its script against a local git remote and a stand-in `gh` |
+| `openwiki-update.yml` (*OpenWiki update*) | has only ever failed, because `secrets.OPENWIKI_API_KEY` is not set. It now checks for the key first and skips with a notice. The wiki is refreshed by hand until somebody sets it |
+| `pages.yml` (*Deploy landing page*) | works. See [Public repository settings §8](maintainers/public-repository-settings.md) |
+| `issues-to-board.yml` (*Issues to board*) | works. It needs `secrets.OPENSTATEGRAPH_KANBAN_URL`, which is set. It installs the **released** `openstategraph[postgres]` from PyPI rather than this checkout |
+| `triage.yml` (*Triage*) | labels pull requests and is not part of a release. It has worked, but its two latest runs (2026-12-06 and 2026-12-07, both for Dependabot pull requests) ended in `startup_failure`, before any step; the cause has not been found |
+| `library-drift.yml` (*library-drift*) | works, daily. It reads the same secret, and refuses in its first step, before installing anything, if that ever goes missing |
 
 `docs-freshness` used to carry `if: github.event_name == 'pull_request'`,
 which in a repository that pushes straight to `main` meant it had fired once
@@ -579,30 +588,26 @@ in its life. `df8ce54` removed the condition; it now runs on every push too,
 so a run of it that reports nothing is a change that touched no `src/` or
 `backend/` file, not a gate declining to look.
 
-### The first half of the train is broken, and no workflow file can fix it
+### When Actions may not open the pull request
 
-`Release PR` failed both times it ran, at the same step and with the same
-message:
+GitHub can refuse with this message:
 
 > `GitHub Actions is not permitted to create or approve pull requests.`
 
-**This is not a bug in `release-pr.yml`.** That workflow already declares
-`pull-requests: write` in its own `permissions:` block, which is everything a
-workflow can grant itself. What it hits is a *repository* (or organisation)
-switch that overrides workflow permissions and defaults to off:
+A workflow cannot grant itself past it. It is a *repository* (or organisation)
+switch, and it is off here:
 
 > Settings → Actions → General → Workflow permissions →
 > **Allow GitHub Actions to create and approve pull requests**
 
-Until an owner ticks that box, step 1 of this document — "run the Release PR
-workflow" — cannot succeed, and the only way to prepare a release is by hand:
-edit `backend/pyproject.toml`'s version and date the `CHANGELOG.md` section
-yourself, then push to `main` and let `release.yml`'s `detect` job find it.
-That is how `0.3.0rc1` was actually prepared, and it is worth knowing that the
-automated path has never once worked.
+*Release PR* does not need it. `scripts/open_release_pr.sh` pushes the finished
+`release/vX.Y.Z` branch, and when GitHub refuses the pull request it ends
+successfully with a link in the job summary. Open the link, paste the body the
+summary gives you, and create the pull request. Any other failure still fails
+the job. A pull request you open yourself also starts CI, which one opened by
+`GITHUB_TOKEN` does not.
 
-`openwiki-update.yml` uses the same action and therefore needs the same switch,
-*in addition to* the model key every one of its runs has died for want of.
+`openwiki-update.yml` needs the switch, *in addition to* its model key.
 
 `backend/tests/test_the_release_train_names_what_has_not_run.py` pins the
 documented half: while any workflow calls that action, this page has to name

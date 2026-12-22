@@ -135,7 +135,7 @@ supersteps for the whole workflow, and one lap of a loop can cost several.
 ## Where a tool binding is visible, and where it is not
 
 `openstategraph graph` cannot show you one. A tool binds *into* an agent —
-the edge lands on that node's `tool` port and produces no control flow at all
+the edge lands on that node's `tools` port and produces no control flow at all
 — so a diagram of the graph is exactly the wrong place to look for it, and an
 absent tool looks like a correct picture.
 

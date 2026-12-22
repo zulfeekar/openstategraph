@@ -67,6 +67,7 @@ from openstategraph.errors import DocumentError as _DocumentError
 from openstategraph.kanban_store import STALE_THRESHOLD_SECONDS as _STALE_THRESHOLD_SECONDS
 from openstategraph.principal import IPrincipals
 from openstategraph.run_doors import invoke_run
+from openstategraph.schema import SCHEMA_VERSION as _SCHEMA_VERSION
 from openstategraph.schema import normalize_document as _normalize_document
 from openstategraph.step_budget import (
     STEP_BUDGET_KEYS,
@@ -370,7 +371,7 @@ class NodeVocabulary:
                 "conditional edge; an all-static cycle can never terminate."
             ),
             "document_shape": {
-                "version": 2,
+                "version": _SCHEMA_VERSION,
                 "name": "Human readable name",
                 # `osg-agent-experience/29`: the step budget is the setting
                 # that ends a revision loop, and this shape — the
@@ -409,10 +410,9 @@ class NodeVocabulary:
                 "Do not put Infinity or NaN anywhere: this document is JSON.",
                 "A node's `data` keys are exactly its `fields` list above — "
                 "check that list before setting any key. compile_workflow "
-                "does not currently reject an unrecognised or missing "
-                "required key by itself; guessing produces a document that "
-                "may still validate while the node silently lacks what it "
-                "needs to run.",
+                "refuses a key the type does not declare, naming the node "
+                "and the key. It cannot check a type with no `fields` list "
+                "here, such as a package's own tool.",
             ],
         }
 

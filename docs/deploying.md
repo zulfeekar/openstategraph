@@ -320,8 +320,8 @@ export OPENSTATEGRAPH_POSTGRES_URL="postgresql://osg:...@db.internal:5432/osg"
 
 **That line names a version because a deployment should, not because it has
 to.** `openstategraph` is on PyPI as of `0.3.0rc18`, so no index flag is
-needed, and `0.3.0` is a final release — a bare `pip install
-'openstategraph[postgres]'` resolves fine. Pin it anyway for a production
+needed, and a bare `pip install 'openstategraph[postgres]'` resolves the newest
+final release. Pin it anyway for a production
 deploy, the same reason you'd pin any other dependency
 ([Releasing](releasing.md) says how a version gets here).
 

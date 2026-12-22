@@ -117,7 +117,8 @@ def _preview_mermaid(client: TestClient, slug: str, audience: str) -> str:
 
 class TestTheCustomerChannelStopsSpeakingCompiler:
     @pytest.fixture(scope="class")
-    def diagram(self, client: TestClient) -> str:
+    @classmethod
+    def diagram(cls, client: TestClient) -> str:
         return _run_mermaid(client, "nested-mounts", "customer")
 
     def test_the_composition_is_open(self, diagram: str) -> None:
@@ -151,7 +152,8 @@ class TestTwoMountsSideBySideAreNotConfused:
     mislabels the first document with two siblings in it."""
 
     @pytest.fixture(scope="class")
-    def diagram(self, client: TestClient) -> str:
+    @classmethod
+    def diagram(cls, client: TestClient) -> str:
         return _run_mermaid(client, "same-package-twice", "customer")
 
     def test_each_instance_keeps_the_title_its_author_gave_it(
@@ -183,7 +185,8 @@ class TestBothDoorsDrawOneWorkflow:
 
 class TestTheDeveloperLosesNothing:
     @pytest.fixture(scope="class")
-    def diagram(self, client: TestClient) -> str:
+    @classmethod
+    def diagram(cls, client: TestClient) -> str:
         return _run_mermaid(client, "nested-mounts", "developer")
 
     def test_the_compilers_own_names_are_kept(self, diagram: str) -> None:
