@@ -9,6 +9,9 @@
   after the grader: such an answer goes back to the analyst, and if it still has
   an unsupported figure it is published marked as unverified. A copy of the
   example you made earlier does not change.
+- **A deep agent could fail on its first file step.** When the model called two
+  file tools at once on a server's first run, each made its own temporary store
+  and the step ended with *"Path … outside root directory"*.
 - **A `guard.check` that passed was shown as "rejected without a model call"**
   in the editor's timeline.
 - **`numbers_in_prose` no longer reads numbers inside a ```` ```sql ```` block.**
